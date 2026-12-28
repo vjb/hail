@@ -19,7 +19,7 @@ npm run demo
 node examples/requester-agent/demo.ts
 ```
 
-Both finish in about a second. The first runs Hail's own rules on sample tasks and sample photo verdicts: which posts are blocked, and which photos pay by themselves, go to the owner or are rejected. The second runs an example buyer against a fake PayPal and a fake Hail, including the times things go wrong.
+Both finish in a few seconds. The first runs Hail's own rules on sample tasks and sample photo verdicts: which posts are blocked, and which photos pay by themselves, go to the owner or are rejected. The second runs an example buyer against a fake PayPal and a fake Hail, including the times things go wrong.
 
 To run the whole app you need Docker, a PayPal developer account and an Anthropic API key. [Running the app](docs/running.md) has the steps.
 
