@@ -39,7 +39,7 @@ Posting locks the owner's row, then checks the balance and the daily cap again, 
 
 A payout is sent with a fixed ID, so a repeat after a crash is refused by PayPal instead of paying twice; Hail then finds the earlier one. Held money becomes "sent" only when PayPal says `SUCCESS`.
 
-If PayPal says the payout failed, was blocked or came back, the task moves to `payout_failed` and the money stays held for the worker. The owner can send it again. Hail first asks PayPal about the old attempt, then uses a new ID and the worker's current address. An unclaimed payout counts as still on its way: PayPal returns it after 30 days, and Hail keeps checking.
+If PayPal refuses the payout, or says it failed, was blocked or came back, the task moves to `payout_failed` and the money stays held for the worker. The owner can send it again. Hail first asks PayPal about the old attempt, then uses a new ID and the worker's current address. If PayPal is down, or the sending account is short of money, the payout waits and Hail keeps trying. An unclaimed payout counts as still on its way: PayPal returns it after 30 days, and Hail keeps checking.
 
 ## Photos
 
