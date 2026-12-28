@@ -145,6 +145,10 @@ export function refundCapture(captureId: string, amountCents: number, requestId:
   });
 }
 
+export function getRefund(refundId: string) {
+  return call<Refund>("GET", `/v2/payments/refunds/${encodeURIComponent(refundId)}`);
+}
+
 export type PayoutBatch = {
   batch_header: {
     payout_batch_id: string;
