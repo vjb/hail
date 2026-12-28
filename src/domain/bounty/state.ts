@@ -30,7 +30,10 @@ export const TRANSITIONS = {
   appeal_lapse: { from: ["appealed"], to: "approved" },
   reopen: { from: ["rejected"], to: "open" },
   start_payout: { from: ["approved"], to: "paying" },
-  payout_succeeded: { from: ["paying"], to: "paid" },
+  // From payout_failed too: PayPal can report success late, and the money really did arrive.
+  payout_succeeded: { from: ["paying", "payout_failed"], to: "paid" },
+  payout_failed: { from: ["paying"], to: "payout_failed" },
+  retry_payout: { from: ["payout_failed"], to: "paying" },
   expire: { from: ["open", "claimed", "rejected", "pending_approval"], to: "expired" },
 } as const satisfies Record<string, { from: readonly BountyStatus[]; to: BountyStatus }>;
 
@@ -49,6 +52,8 @@ export const HOLDS_FUNDS: readonly BountyStatus[] = [
   "appealed",
   "approved",
   "paying",
+  // The worker is still owed: the money stays set aside until a payout succeeds.
+  "payout_failed",
 ];
 
 export class IllegalTransitionError extends Error {

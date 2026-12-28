@@ -144,6 +144,7 @@ export const bountyStatusEnum = pgEnum("bounty_status", [
   "paid",
   "expired",
   "cancelled",
+  "payout_failed",
 ]);
 
 export type Deliverable = { type: "photo" | "text" | "location"; description: string };

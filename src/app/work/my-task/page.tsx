@@ -101,6 +101,16 @@ export default async function MyTask() {
           </p>
         </section>
       )}
+      {b.status === "payout_failed" && (
+        <section className="card stack-sm" role="status" style={{ borderColor: "var(--blocked)" }}>
+          <h2 className="row" style={{ margin: 0, color: "var(--blocked-text)" }}>
+            <XCircle aria-hidden="true" /> PayPal couldn&apos;t deliver your pay
+          </h2>
+          <p style={{ margin: 0 }}>
+            Your work was accepted and <Money cents={b.rewardCents} /> is still set aside for you. Check your PayPal address in Settings; the task owner can then send it again.
+          </p>
+        </section>
+      )}
       {b.status === "paid" && (
         <section className="card stack-sm" role="status">
           <h2 className="row" style={{ margin: 0, color: "var(--paid-text)" }}>

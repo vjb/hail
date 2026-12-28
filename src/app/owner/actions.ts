@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/db/client";
 import { ownerPolicies } from "@/db/schema";
@@ -9,6 +10,7 @@ import { createApiKey, revokeApiKey } from "@/domain/keys/keys";
 import { SCREEN_CATEGORIES } from "@/ai/provider";
 import { requireRole } from "@/lib/auth";
 import { decideAppeal } from "@/domain/timers/timers";
+import { retryPayout, settleSoon } from "@/domain/payouts/payouts";
 import { withdraw } from "@/domain/withdrawals/withdrawals";
 
 export type FormState = { ok?: string; error?: string; rawKey?: string };
@@ -40,6 +42,21 @@ export async function reviewAction(_: FormState, form: FormData): Promise<FormSt
     return { error: friendly(e) };
   }
   return { ok: approve ? "Accepted. The worker is being paid." : reportFake ? "Reported as not genuine. The worker's account is paused; they can appeal once." : "Rejected. The worker can appeal once." };
+}
+
+export async function retryPayoutAction(_: FormState, form: FormData): Promise<FormState> {
+  const owner = await requireRole("owner");
+  const id = String(form.get("bountyId"));
+  try {
+    const p = await retryPayout(db(), owner.id, id);
+    if (p?.status === "succeeded") return { ok: "PayPal says the earlier payout arrived after all, so nothing was sent again." };
+  } catch (e) {
+    return { error: friendly(e) };
+  }
+  after(async () => {
+    await settleSoon(db(), id);
+  });
+  return { ok: "Sending the payout again." };
 }
 
 export async function cancelAction(_: FormState, form: FormData): Promise<FormState> {

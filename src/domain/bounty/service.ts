@@ -51,7 +51,7 @@ export async function spentTodayCents(database: DB | Tx, apiKeyId: string) {
       and(
         eq(bounties.apiKeyId, apiKeyId),
         gte(bounties.createdAt, start),
-        inArray(bounties.status, ["pending_approval", "open", "claimed", "verifying", "needs_owner_review", "rejected", "appealed", "approved", "paying", "paid"]),
+        inArray(bounties.status, ["pending_approval", "open", "claimed", "verifying", "needs_owner_review", "rejected", "appealed", "approved", "paying", "payout_failed", "paid"]),
       ),
     );
   return Number(r.total);

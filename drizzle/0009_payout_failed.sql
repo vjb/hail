@@ -1,0 +1,1 @@
+ALTER TYPE "public"."bounty_status" ADD VALUE 'payout_failed';

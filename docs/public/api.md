@@ -74,7 +74,7 @@ Results that can change on a retry aren't saved: `rate_limited`, `insufficient_f
 }
 ```
 
-`result` is filled in once the work is accepted (status `approved`, `paying` or `paid`). Photo URLs need the same `Authorization` header as the rest of the API. `certificate_url` doesn't (see below).
+`result` is filled in once the work is accepted (status `approved`, `paying`, `payout_failed` or `paid`). Photo URLs need the same `Authorization` header as the rest of the API. `certificate_url` doesn't (see below).
 
 Accepted work and a good item are two different things. Hail pays the worker for honest, complete proof, including proof that the item **doesn't** match what you hoped. So read the result in two steps:
 
@@ -131,6 +131,7 @@ Each `deliverables` entry is a `photo` (`url`), `text` (`value`) or `location` (
 | `rejected` | The proof didn't show what the checklist asks for (for example the photo is blurry or shows the wrong thing). An item that honestly doesn't meet the checklist is not a rejection; see `result`. The worker has 24 hours to appeal, and nobody else can claim it meanwhile. With no appeal, it goes back to `open` for other workers, or to `expired` if its time has run out. |
 | `appealed` | The worker appealed a rejection; the owner will decide. Accepted → `approved` and then `paid`. Declined → `open` again (or `expired`). If the owner doesn't answer in time, the worker is paid. |
 | `approved` / `paying` | Work accepted; the worker's payout is in progress. |
+| `payout_failed` | Work accepted, but PayPal couldn't deliver the payout or it came back. `result` is available. The reward stays set aside for the worker until the owner sends it again. |
 | `paid` | Done. `result` is available. |
 | `expired` | Nobody completed it in time. Funds returned to the balance. |
 | `cancelled` | You cancelled it before it was claimed. Funds returned. |

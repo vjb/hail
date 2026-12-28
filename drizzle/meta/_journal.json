@@ -64,6 +64,13 @@
       "when": 1792944617108,
       "tag": "0008_checklist_expected",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798432200000,
+      "tag": "0009_payout_failed",
+      "breakpoints": true
     }
   ]
 }

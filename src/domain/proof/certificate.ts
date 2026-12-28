@@ -9,7 +9,7 @@ import { distanceMeters, placeOf } from "@/lib/geo";
 // how, with a SHA-256 fingerprint of each photo (the exact bytes the API serves), never the photos,
 // the worker's identity or the exact place.
 
-const ACCEPTED = ["approved", "paying", "paid"];
+const ACCEPTED = ["approved", "paying", "payout_failed", "paid"];
 
 function sign(bountyId: string) {
   return createHmac("sha256", env().SESSION_SECRET).update(`proof-certificate:${bountyId}`).digest("base64url").slice(0, 22);
