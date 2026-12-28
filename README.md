@@ -12,7 +12,7 @@ An agent can buy a used espresso machine online, but it can't see whether the ma
 
 You need Node 22.18 or newer. There is nothing to install, and no keys or accounts.
 
-```bash
+```sh
 git clone https://github.com/vjb/hail.git
 cd hail
 npm run demo
@@ -26,7 +26,7 @@ To run the whole app you need Docker, a PayPal developer account and an Anthropi
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
   subgraph balance["Money: in the owner's balance"]
     screening["safety screen"]
     ended["blocked, declined, cancelled or expired"]
@@ -101,7 +101,7 @@ The app, its ledger and the calls to PayPal and Claude are real code. The money 
 
 ## Tests
 
-```bash
+```sh
 npm ci && npm run test:unit
 ```
 
