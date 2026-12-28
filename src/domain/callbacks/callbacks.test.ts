@@ -73,17 +73,19 @@ describe("callback address normalisation and SSRF range checks", () => {
       expect(isPrivateAddress(ip), `expected public: ${ip}`).toBe(false);
     }
 
-    // URL literal bypasses that Node normalises to hex
+    // URL literal bypasses that Node normalises to hex, plus trailing-dot internal hosts
     for (const badUrl of [
       "https://[::ffff:127.0.0.1]/hook",
       "https://[::ffff:169.254.169.254]/latest/meta-data/",
       "https://[64:ff9b::127.0.0.1]/hook",
       "https://[febf::1]/hook",
-      "https://agent.example.com./hook",
+      "https://localhost./hook",
+      "https://metadata.internal./hook",
     ]) {
-      if (badUrl.endsWith("./hook")) continue;
       expect(await isSafeCallbackUrl(badUrl, publicDns), badUrl).toBe(false);
     }
+    expect(await isSafeCallbackUrl("https://agent.example.com./hook", publicDns)).toBe(true);
+    expect(await isSafeCallbackUrl("https://agent.example.com./hook", async () => ["127.0.0.1"])).toBe(false);
     expect(await isSafeCallbackUrl("https://[2606:2800:220:1:248:1893:25c8:1946]/hook", publicDns)).toBe(true);
   });
 
@@ -186,5 +188,77 @@ describe("callback address normalisation and SSRF range checks", () => {
 
     await expect(postPinned!("https://agent.example.com/hook", "{}", ["127.0.0.1"])).rejects.toThrow();
     await expect(postPinned!("https://agent.example.com/hook", "{}", [])).rejects.toThrow();
+  });
+
+  it("settles immediately on the status line without waiting for a never-ending body, and enforces a total request time limit", async () => {
+    // 1. Server sends status 200 headers immediately, then keeps streaming body chunks forever without 'end'.
+    let resDestroyed = false;
+    let trickleTimer: ReturnType<typeof setInterval> | null = null;
+    try {
+      const status = await Promise.race([
+        callbacks.postPinnedHttps(
+          "https://agent.example.com/hook",
+          '{"event":"test"}',
+          ["93.184.216.34"],
+          (_url, _opts, cb) => {
+            const req = new EventEmitter() as ClientRequest;
+            req.write = () => true;
+            req.end = () => {
+              const fakeRes = new EventEmitter() as IncomingMessage;
+              fakeRes.statusCode = 200;
+              fakeRes.resume = () => fakeRes;
+              fakeRes.destroy = () => {
+                resDestroyed = true;
+                if (trickleTimer) clearInterval(trickleTimer);
+                return fakeRes;
+              };
+              cb(fakeRes);
+              trickleTimer = setInterval(() => fakeRes.emit("data", Buffer.from("x")), 10);
+              return req;
+            };
+            req.destroy = () => req;
+            return req;
+          },
+        ),
+        new Promise<number>((_, reject) => setTimeout(() => reject(new Error("hung waiting for response body")), 120)),
+      ]);
+      expect(status).toBe(200);
+      expect(resDestroyed).toBe(true);
+    } finally {
+      if (trickleTimer) clearInterval(trickleTimer);
+    }
+
+    // 2. Server never sends a status line (trickling socket activity without socket silence): total deadline still aborts.
+    let reqDestroyed = false;
+    const postWithTimeout = callbacks.postPinnedHttps as (
+      rawUrl: string,
+      body: string,
+      pinnedAddresses: string[],
+      requestImpl?: Parameters<typeof callbacks.postPinnedHttps>[3],
+      timeoutMs?: number,
+    ) => Promise<number>;
+    await expect(
+      Promise.race([
+        postWithTimeout(
+          "https://agent.example.com/hook",
+          '{"event":"test"}',
+          ["93.184.216.34"],
+          () => {
+            const req = new EventEmitter() as ClientRequest;
+            req.write = () => true;
+            req.end = () => req;
+            req.destroy = (err?: Error) => {
+              reqDestroyed = true;
+              if (err) req.emit("error", err);
+              return req;
+            };
+            return req;
+          },
+          40,
+        ),
+        new Promise<number>((resolve) => setTimeout(() => resolve(-999), 200)),
+      ]),
+    ).rejects.toThrow(/timed out/i);
+    expect(reqDestroyed).toBe(true);
   });
 });

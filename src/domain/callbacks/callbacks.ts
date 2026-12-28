@@ -147,6 +147,7 @@ export async function postPinnedHttps(
   body: string,
   pinnedAddresses: string[],
   requestImpl: HttpsRequester = httpsRequest,
+  timeoutMs = 10_000,
 ): Promise<number> {
   const url = new URL(rawUrl);
   if (url.protocol !== "https:") throw new Error("Callback URL must use https");
@@ -158,7 +159,23 @@ export async function postPinnedHttps(
   const payload = Buffer.from(body, "utf8");
 
   return new Promise<number>((resolve, reject) => {
-    const req = requestImpl(
+    let settled = false;
+    let req: ClientRequest | null = null;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      req?.destroy(new Error("Callback request timed out"));
+      reject(new Error("Callback request timed out"));
+    }, timeoutMs);
+
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn();
+    };
+
+    req = requestImpl(
       url,
       {
         method: "POST",
@@ -169,7 +186,6 @@ export async function postPinnedHttps(
           "Content-Length": String(payload.byteLength),
           "User-Agent": "Hail-Callbacks/1.0",
         },
-        timeout: 10_000,
         lookup: (_hostname, opts, cb) => {
           if (opts && typeof opts === "object" && "all" in opts && opts.all) {
             (cb as (err: NodeJS.ErrnoException | null, addresses: Array<{ address: string; family: number }>) => void)(null, entries);
@@ -179,13 +195,13 @@ export async function postPinnedHttps(
         },
       },
       (res) => {
-        res.resume();
-        res.on("end", () => resolve(res.statusCode ?? 0));
-        res.on("error", reject);
+        const code = res.statusCode ?? 0;
+        res.on("error", () => {});
+        res.destroy?.();
+        finish(() => resolve(code));
       },
     );
-    req.on("timeout", () => req.destroy(new Error("Callback request timed out")));
-    req.on("error", reject);
+    req.on("error", (err) => finish(() => reject(err)));
     req.write(payload);
     req.end();
   });
