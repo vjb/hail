@@ -1,6 +1,6 @@
 import type { ChecklistResult } from "@/db/schema";
 
-// Hidden values (D-034) never reach workers. The verifier is told not to quote them; this is the
+// Hidden values never reach workers. The verifier is told not to quote them; this is the
 // backstop for worker-facing text: any spelling of the value (case, spaces, dashes) is masked.
 
 const MASK = "[the listing's value]";

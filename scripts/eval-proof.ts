@@ -1,7 +1,7 @@
 /**
  * Runs the labeled proof set (tests/proof/cases.ts) through the real verifier (verify-v2) and reports
  * accuracy and auto-paid fakes (the gate: zero). Cases whose real photos aren't in
- * tests/proof/photos/ yet are listed as waiting. Appends one row to qa/proof-eval-history.csv.
+ * tests/proof/photos/ yet are listed as waiting. Appends one row to qa/eval-history.csv.
  * Usage: npm run eval:proof [-- --only G]
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

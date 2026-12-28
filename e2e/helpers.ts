@@ -37,7 +37,7 @@ export async function expectAccessible(page: Page) {
 
 /**
  * Approves a PayPal sandbox checkout popup as the sandbox buyer (E2E_PAYPAL_BUYER_*).
- * If PayPal shows a captcha or extra verification, the calling test is skipped (raise H3).
+ * If PayPal shows a captcha or extra verification, the calling test is skipped.
  */
 export async function approvePayPalPopup(popup: Page) {
   const email = process.env.E2E_PAYPAL_BUYER_EMAIL;

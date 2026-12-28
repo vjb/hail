@@ -19,7 +19,7 @@ const req = (idem: string) => new Request("http://x/api/v1/bounties", { method: 
 const body = { title: "t" };
 
 describe("Idempotency-Key", () => {
-  it("RT-051: a rate-limited attempt isn't saved, so the same retry runs again", async () => {
+  it("a rate-limited attempt isn't saved, so the same retry runs again", async () => {
     const k = await key();
     await expect(withIdempotency(req("idem-1"), k, "/bounties", body, async () => { throw new DomainError("rate_limited", "Try again later."); })).rejects.toMatchObject({ code: "rate_limited" });
     const res = await withIdempotency(req("idem-1"), k, "/bounties", body, async () => apiJson({ id: "bty_1" }, 201));

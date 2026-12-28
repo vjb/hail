@@ -1,4 +1,4 @@
-// Location rule for tasks with coordinates (D-028). Pure, so the server enforces it and the worker's
+// Location rule for tasks with coordinates. Pure, so the server enforces it and the worker's
 // phone shows the same answer before they submit.
 
 export type Point = { lat: number; lng: number };

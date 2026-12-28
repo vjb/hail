@@ -15,7 +15,7 @@ let client: Anthropic | undefined;
 const anthropic = () => (client ??= new Anthropic({ apiKey: env().ANTHROPIC_API_KEY || undefined, maxRetries: 2, timeout: 60_000 }));
 
 type Call<T> = {
-  purpose: "screen" | "verify" | "photo_check" | "reuse" | "ops";
+  purpose: "screen" | "verify" | "photo_check" | "reuse";
   model: string;
   promptVersion: string;
   system: string;

@@ -13,7 +13,6 @@ Object.assign(process.env, {
   PAYPAL_CLIENT_SECRET: process.env.PAYPAL_CLIENT_SECRET || "test-secret",
   AI_MODEL_SCREEN: "test-model",
   AI_MODEL_VERIFY: "test-model",
-  AI_MODEL_OPS: "test-model",
   DEMO_TIME_SCALE: "1",
 });
 

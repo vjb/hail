@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { samplePhoto, takePhoto } from "./fixtures";
 import { signInAs } from "./helpers";
 
-// Day 7 happy path (local): agent posts → worker claims and submits → verifier decides →
+// Happy path (local): agent posts → worker claims and submits → verifier decides →
 // owner accepts (the sample photos have no photo code) → real PayPal sandbox payout → paid.
 
 test("from agent post to PayPal payout", async ({ browser, request }) => {
@@ -64,7 +64,7 @@ test("from agent post to PayPal payout", async ({ browser, request }) => {
     await owner.goto(`/owner/tasks/${created.id}`);
     await expect(owner.getByRole("heading", { name: "Proof to review" })).toBeVisible();
     await expect(owner.getByText("Photo code not visible").first()).toBeVisible();
-    // DL-2-04: reporting proof as fake takes an explained second step, and can be backed out of.
+    // reporting proof as fake takes an explained second step, and can be backed out of.
     await owner.getByRole("button", { name: `Report proof as not genuine: ${title}` }).click();
     await expect(owner.getByText("Report this proof as not genuine?")).toBeVisible();
     await owner.getByRole("button", { name: "Keep reviewing" }).click();
@@ -93,7 +93,7 @@ test("from agent post to PayPal payout", async ({ browser, request }) => {
   await expect(owner.getByText(`SHA-256 ${sha}`)).toBeVisible();
   await expect(owner.getByText("Accepted by the task owner after review")).toBeVisible();
   await expect(owner.getByRole("button", { name: "Copy certificate link" })).toBeVisible();
-  // DL-2-02: once accepted, the owner's task page doesn't contradict the payout.
+  // once accepted, the owner's task page doesn't contradict the payout.
   await owner.goto(`/owner/tasks/${created.id}`);
   await expect(owner.getByText("Accepted after review")).toBeVisible();
 

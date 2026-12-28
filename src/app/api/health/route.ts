@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db/client";
 
-// Health check for Render: the app is up and can reach Postgres.
+// Health check: the app is up and can reach Postgres.
 export async function GET() {
   try {
     await db().execute(sql`select 1`);

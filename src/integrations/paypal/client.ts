@@ -103,8 +103,6 @@ export function createOrder(input: {
   customId: string;
   description: string;
   requestId: string;
-  returnUrl?: string;
-  cancelUrl?: string;
 }) {
   return call<Order>("POST", "/v2/checkout/orders", {
     requestId: input.requestId,
@@ -119,27 +117,9 @@ export function createOrder(input: {
           amount: { currency_code: "USD", value: centsToValue(input.amountCents) },
         },
       ],
-      // Redirect flows (the spike) pass return/cancel URLs; the JS SDK popup flow manages approval itself.
-      ...(input.returnUrl
-        ? {
-            payment_source: {
-              paypal: {
-                experience_context: {
-                  brand_name: "Hail",
-                  shipping_preference: "NO_SHIPPING",
-                  user_action: "PAY_NOW",
-                  return_url: input.returnUrl,
-                  ...(input.cancelUrl ? { cancel_url: input.cancelUrl } : {}),
-                },
-              },
-            },
-          }
-        : {}),
     },
   });
 }
-
-export const approvalLink = (o: Order) => o.links?.find((l) => l.rel === "payer-action" || l.rel === "approve")?.href;
 
 export const firstCapture = (o: Order): Capture | undefined => o.purchase_units?.[0]?.payments?.captures?.[0];
 
@@ -179,11 +159,6 @@ export type PayoutBatch = {
   }>;
 };
 
-/** Where a payout lands. PayPal by email (default), or a Venmo phone (+1…) or @handle. */
-export type PayoutRecipient =
-  | { wallet: "PAYPAL"; email: string }
-  | { wallet: "VENMO"; type: "PHONE" | "USER_HANDLE"; receiver: string };
-
 /** POST /v1/payments/payouts — one item. `senderBatchId` is the idempotency key (PayPal rejects reuse for 30 days). */
 export function createPayout(input: {
   senderBatchId: string;
@@ -192,20 +167,15 @@ export function createPayout(input: {
   amountCents: number;
   note: string;
   subject: string;
-  recipient?: PayoutRecipient;
 }) {
-  const r = input.recipient ?? { wallet: "PAYPAL", email: input.receiverEmail };
-  const recipient =
-    r.wallet === "VENMO"
-      ? { recipient_type: r.type, recipient_wallet: "Venmo", receiver: r.receiver }
-      : { recipient_type: "EMAIL", receiver: r.email };
   return call<PayoutBatch>("POST", "/v1/payments/payouts", {
     requestId: input.senderBatchId,
     body: {
       sender_batch_header: { sender_batch_id: input.senderBatchId, email_subject: input.subject },
       items: [
         {
-          ...recipient,
+          recipient_type: "EMAIL",
+          receiver: input.receiverEmail,
           amount: { currency: "USD", value: centsToValue(input.amountCents) },
           note: input.note,
           sender_item_id: input.senderItemId,

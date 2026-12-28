@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { redactHidden, redactResults } from "./hidden";
 
-describe("hidden values never reach the worker (D-034)", () => {
+describe("hidden values never reach the worker", () => {
   it("masks the value however it's spelled", () => {
     const exp = [null, "X1-009871"];
     expect(redactHidden("Plate reads X1-004512, but the listing says X1-009871.", exp)).toBe("Plate reads X1-004512, but the listing says [the listing's value].");

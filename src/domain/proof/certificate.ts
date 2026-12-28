@@ -5,7 +5,7 @@ import { bounties, bountyEvents, photos, proofChallenges, submissions, verificat
 import { env } from "@/lib/env";
 import { distanceMeters, placeOf } from "@/lib/geo";
 
-// Proof certificate (D-026): a shareable page for an accepted result. It shows what was checked and
+// Proof certificate: a shareable page for an accepted result. It shows what was checked and
 // how, with a SHA-256 fingerprint of each photo (the exact bytes the API serves), never the photos,
 // the worker's identity or the exact place.
 

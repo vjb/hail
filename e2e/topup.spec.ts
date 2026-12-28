@@ -42,7 +42,7 @@ test.describe("owner top-up", () => {
     const popupP = page.waitForEvent("popup");
     await page.locator("paypal-button").click();
     const result = await approvePayPalPopup(await popupP);
-    test.skip(result === "challenge", "PayPal sandbox showed a captcha/verification — raise H3 for a manual approval");
+    test.skip(result === "challenge", "PayPal sandbox showed a captcha/verification");
     await expect(page.getByText("$200.00 added to your balance.")).toBeVisible({ timeout: 60_000 });
     await page.reload();
     expect(await availableCents(page)).toBe(before + 20000);

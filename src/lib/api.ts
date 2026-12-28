@@ -131,7 +131,7 @@ export async function withIdempotency(req: Request, key: ApiKeyRecord, path: str
     res = await fn();
   } catch (e) {
     // Errors that can clear on their own (5xx, rate limits, low balance) free the key so a retry with it
-    // runs again (RT-051). Other errors are final and replayed.
+    // runs again. Other errors are final and replayed.
     const code = e instanceof ApiError || e instanceof DomainError ? e.code : "internal_error";
     if (RETRYABLE.has(code)) await db().delete(idempotencyRecords).where(eq(idempotencyRecords.id, id));
     else await db().update(idempotencyRecords).set({ responseStatus: STATUS[code], responseBody: { error: { code, message: (e as Error).message } } }).where(eq(idempotencyRecords.id, id));

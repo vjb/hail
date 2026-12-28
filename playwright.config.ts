@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// E2E runs against E2E_BASE_URL (local dev server by default, or the Render URL).
+// E2E runs against E2E_BASE_URL (local dev server by default).
 const baseURL = process.env.E2E_BASE_URL || "http://localhost:3000";
 
 export default defineConfig({

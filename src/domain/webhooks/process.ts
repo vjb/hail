@@ -69,7 +69,7 @@ async function apply(database: DB, event: PayPalEvent): Promise<boolean> {
       return true;
     }
     default:
-      // Refund events are handled with withdrawals (Day 8).
+      // Refund events are handled with withdrawals.
       return false;
   }
 }

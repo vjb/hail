@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { samplePhoto, takePhoto } from "./fixtures";
 import { expectAccessible, signInAs } from "./helpers";
 
-// Day 6 gate: at 390px a seeded worker claims a task and submits two photos; it shows verifying.
+// At 390px a seeded worker claims a task and submits two photos; it shows verifying.
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -50,7 +50,7 @@ test("a worker claims a task on a phone and submits two photos", async ({ page, 
   if (await giveBack.isVisible().catch(() => false)) {
     await giveBack.click();
     await expect(giveBack).toBeHidden({ timeout: 15_000 });
-    // UAT-1: the confirmation stays visible on the task list.
+    // the confirmation stays visible on the task list.
     await expect(page.getByText("You gave the task back.")).toBeVisible();
   }
 

@@ -3,7 +3,7 @@ import { db } from "@/db/client";
 import { sweep } from "@/domain/sweep/sweep";
 import { env } from "@/lib/env";
 
-// Called every minute by the Render cron job with the shared secret.
+// Runs the sweeper. Called on a timer (`npm run sweep:loop` locally) with the shared secret.
 export async function POST(req: Request) {
   const given = Buffer.from(req.headers.get("x-sweep-secret") ?? "");
   const expected = Buffer.from(env().SWEEP_SECRET);

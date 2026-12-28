@@ -1,4 +1,4 @@
-// Single source of truth for Hail's color tokens (docs/06-design-system.md).
+// Single source of truth for Hail's color tokens.
 // globals.css must match these values; tests/design/contrast.test.ts enforces both.
 
 export const colorTokens = {

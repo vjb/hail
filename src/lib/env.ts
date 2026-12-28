@@ -20,7 +20,6 @@ const schema = z.object({
   ANTHROPIC_API_KEY: z.string().optional().default(""),
   AI_MODEL_SCREEN: z.string().min(1),
   AI_MODEL_VERIFY: z.string().min(1),
-  AI_MODEL_OPS: z.string().min(1),
   CHANNEL3_API_KEY: z.string().optional().default(""),
 });
 

@@ -14,7 +14,7 @@ import { checkLocation } from "@/lib/geo";
 import { CHALLENGE, fromNow, scaled, WINDOWS } from "@/lib/time";
 
 // The worker side: browse, claim (with a countdown), capture proof (per-photo quick check with
-// retake), submit. Verification and payout continue from `verifying` (Day 7).
+// retake), submit. Verification and payout continue from `verifying`.
 
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
 const MAX_EDGE = 1600;
@@ -144,7 +144,7 @@ export async function issueChallenge(database: DB, workerId: string, claimId: st
   const issuedAt = new Date();
   const expiresAt = new Date(issuedAt.getTime() + CHALLENGE.window);
   await database.transaction(async (tx) => {
-    // A new code replaces any unused one for this photo, so codes can't be stockpiled (PF-010).
+    // A new code replaces any unused one for this photo, so codes can't be stockpiled.
     await tx
       .update(proofChallenges)
       .set({ supersededAt: issuedAt })
@@ -238,7 +238,7 @@ export async function submitProof(database: DB, workerId: string, claimId: strin
   });
   if (missing.length) throw new DomainError("invalid_request", `Still needed: ${missing.join("; ")}.`);
 
-  // Tasks with coordinates need the worker on site (D-028).
+  // Tasks with coordinates need the worker on site.
   const where = checkLocation(bounty.location, input.location);
   if (where.required && !where.shared) throw new DomainError("invalid_request", `This task needs your location: share it while you're within ${where.radiusM} m of the task.`);
   if (where.required && where.shared && !where.ok) {
