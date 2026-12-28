@@ -117,7 +117,7 @@ That needs no database. `npm test` adds the money and task tests, which need Pos
 
 ## More
 
-[Proof for the claims here](docs/PROOF.md) · [Lessons](LESSONS.md) · [Guide for coding agents](AGENTS.md) · [Design](docs/design.md)
+[Proof for the claims here](docs/PROOF.md) · [Lessons learned](LESSONS.md) · [Guide for coding agents](AGENTS.md) · [Agent skill](.claude/skills/add-photo-check/SKILL.md) · [Design](docs/design.md)
 
 ## Credits and licence
 

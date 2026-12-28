@@ -10,6 +10,7 @@ Hail is a Next.js app where AI agents post paid real-world tasks, people do them
 - `drizzle/`: database migrations. `tests/`: helpers and labelled cases. `e2e/`: browser tests
 - `examples/requester-agent/`: a separate package, an example buyer
 - `docs/public/api.md`: the public contract, also served by the app
+- `.claude/skills/add-photo-check/SKILL.md`: procedure for adding a photo-check rule and its test cases
 
 ## Check your work
 
@@ -42,3 +43,4 @@ Don't run `eval:*`, `payout:check`, `e2e` or `mcp:smoke` unless asked: they use 
 - For a schema change, edit `src/db/schema.ts` and run `npm run db:generate`. Don't edit an old migration.
 - A new status needs a place in `state.ts`, `state.test.ts`, `ui.tsx`, the API guide and the diagram in the README.
 - Never edit rows in `qa/*.csv`. They are raw results.
+- When adding or changing a photo-proof verification rule, follow [`.claude/skills/add-photo-check/SKILL.md`](.claude/skills/add-photo-check/SKILL.md).
