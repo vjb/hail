@@ -107,7 +107,7 @@ export function SetAsideBadge({ cents }: { cents?: number }) {
   );
 }
 
-/** The owner's two promises, at a glance under the balance (F-1). */
+/** The owner's two promises, at a glance under the balance. */
 export function OwnerTrustBadges() {
   return (
     <div className="row" style={{ gap: "var(--s-2)", marginTop: "var(--s-3)" }}>
@@ -171,7 +171,7 @@ export function TaskCard({ href, title, rewardCents, deliverables, expiresAt, pl
         {place && <span>{place}</span>}
         {distance}
       </div>
-      {/* The whole card is the link; this says what tapping it does (F-2). */}
+      {/* The whole card is the link; this says what tapping it does. */}
       <span className="task-card-cue" aria-hidden="true">
         View and claim →
       </span>
@@ -209,7 +209,7 @@ export function BalanceCard({ availableCents, heldCents, action, footer }: { ava
 }
 
 // ---------- Checklist ----------
-/** `expected`: hidden values, shown only on owner pages (D-034). */
+/** `expected`: hidden values, shown only on owner pages. */
 export function Checklist({ items, results, expected }: { items: string[]; results?: ChecklistResult[]; expected?: Array<string | null> | null }) {
   return (
     <ul className="checklist">
@@ -306,7 +306,7 @@ export function FormError({ children }: { children: ReactNode }) {
   );
 }
 
-/** An email that wraps at the @ on narrow screens instead of mid-domain (DL-3-03). */
+/** An email that wraps at the @ on narrow screens instead of mid-domain. */
 export function Email({ value }: { value: string }) {
   const at = value.indexOf("@");
   if (at < 0) return <>{value}</>;

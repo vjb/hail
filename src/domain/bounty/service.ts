@@ -12,7 +12,7 @@ export type CreateBountyInput = {
   instructions: string;
   deliverables: Deliverable[];
   acceptanceChecklist: string[];
-  /** Hidden values aligned with the checklist (D-034); null where an item has none. */
+  /** Hidden values aligned with the checklist; null where an item has none. */
   checklistExpected?: Array<string | null> | null;
   rewardCents: number;
   expiresInMinutes: number;
@@ -140,7 +140,7 @@ export async function createBounty(database: DB, ctx: { ownerId: string; apiKeyI
         return transition(tx, id, "screen_block", "screening", why);
       }
       // Re-check the key's daily cap under the owner lock: parallel posts all pass the check at the top
-      // while their screening runs, so this is the check that counts (RT-087). This bounty is still
+      // while their screening runs, so this is the check that counts. This bounty is still
       // 'screening', so it isn't in spentTodayCents yet.
       await lockOwner(tx, ctx.ownerId);
       const spentNow = await spentTodayCents(tx, ctx.apiKeyId);

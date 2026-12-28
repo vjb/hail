@@ -35,7 +35,7 @@ export function PayPalEmailForm({ current }: { current: string }) {
   return (
     <form action={action} className="stack-sm">
       {current && (
-        // The full address, so a long one is never cut off at the input's edge (DL-1-07).
+        // The full address, so a long one is never cut off at the input's edge.
         <p style={{ margin: 0, overflowWrap: "anywhere" }}>
           Paying to: <strong className="wrap-anywhere"><Email value={current} /></strong>
         </p>
@@ -124,7 +124,7 @@ function PhotoSlot({ claimId, index, label, initial, onChecked }: { claimId: str
   async function openCamera() {
     if (!navigator.mediaDevices?.getUserMedia) return setCamera("unavailable");
     setCamera("starting");
-    // A permission prompt nobody answers never resolves: stop spinning and point at the fallback (DL-2-07).
+    // A permission prompt nobody answers never resolves: stop spinning and point at the fallback.
     const slow = setTimeout(() => setCamera((c) => (c === "starting" ? "waiting" : c)), 3000);
     try {
       stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });

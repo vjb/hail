@@ -50,7 +50,7 @@ export function proofDoubts(proof: ProofChecks | null, photoCount: number, codeI
 /**
  * Content Credentials and capture path. Credentials add doubt when AI-made or broken. A photo picked as
  * a file (not taken in Hail's camera) is a doubt unless a valid, non-AI camera signature vouches for it:
- * the proof eval showed generated photos with the right code on "paper" pass the vision checks (D-030).
+ * the proof eval showed generated photos with the right code on "paper" pass the vision checks.
  */
 export function credentialDoubts(creds: Array<ContentCredentials | null>, sources: Array<"camera" | "file" | null> = []): string[] {
   return creds.flatMap((c, i) => {
@@ -69,7 +69,7 @@ export function decide(items: ChecklistResult[], expected: string[], doubts: str
   if (items.some((x) => x.passed === false && x.cause !== "item" && confident(x))) return "fail";
   if (doubts.length) return "uncertain";
   // The item didn't match: honest proof, but the owner confirms it's the right item and place before
-  // anyone is paid, so a photo of any other object plus an alibi can't pay itself (PF-008, PF-009).
+  // anyone is paid, so a photo of any other object plus an alibi can't pay itself.
   if (items.some((x) => x.passed === false)) return "uncertain";
   if (items.every((x) => x.passed !== null && confident(x))) return "pass";
   return "uncertain";
@@ -111,7 +111,7 @@ type BountyRow = typeof bounties.$inferSelect;
 type PhotoRow = typeof photos.$inferSelect;
 
 /**
- * Doubts outside the main verdict (D-033, D-038): a photo that matches one sent for another task (by
+ * Doubts outside the main verdict: a photo that matches one sent for another task (by
  * fingerprint, or by the model comparing it with the worker's latest photos), a photo flagged as
  * unusable when it was taken, and a location inside the task area only thanks to the phone's own
  * accuracy estimate.
@@ -169,7 +169,7 @@ export async function submissionDoubts(database: DB, s: SubmissionRow, b: Bounty
 /** How many of the worker's latest photos for other tasks the reuse check compares against. */
 export const EARLIER_PHOTOS_COMPARED = 6;
 
-/** Less time than this between a photo code appearing and the photo arriving is a doubt (judge pre-review). */
+/** Less time than this between a photo code appearing and the photo arriving is a doubt. */
 export const MIN_HUMAN_CAPTURE_MS = 8_000;
 
 /** Verifies a submission whose bounty is `verifying`. Idempotent: does nothing if already decided. */

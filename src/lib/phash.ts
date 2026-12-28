@@ -1,6 +1,6 @@
 import sharp from "sharp";
 
-// Perceptual fingerprint for proof photos (D-033): a 64-bit difference hash. Re-encoding, resizing or
+// Perceptual fingerprint for proof photos: a 64-bit difference hash. Re-encoding, resizing or
 // stamping a small new code on the same base photo changes only a few bits, so a photo reused across
 // tasks lands within a few bits of the original. Not proof of anything alone: a reason for owner review.
 

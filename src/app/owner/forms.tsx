@@ -74,7 +74,7 @@ export function ReviewButtons({ bountyId, title }: { bountyId: string; title: st
         </div>
       )}
       {confirmFake && (
-        // A report pauses the worker's account, so it takes a second, explained step (DL-2-04).
+        // A report pauses the worker's account, so it takes a second, explained step.
         <div className="card card-tight stack-sm" role="group" aria-labelledby={`fake-${bountyId}`} style={{ borderColor: "var(--blocked)" }}>
           <p id={`fake-${bountyId}`} style={{ margin: 0 }}>
             <strong>Report this proof as not genuine?</strong> Use this only if you believe the photos were faked, not because they&apos;re unclear. The proof is rejected and the worker&apos;s account is paused until they appeal this task.

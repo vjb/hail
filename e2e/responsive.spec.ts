@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs } from "./helpers";
 
-// Design lab round 1 regressions: phone layouts and going offline (DL-1-01, -02, -03, -08).
+// Phone layouts and going offline.
 
 const phone = { width: 390, height: 844 };
 
@@ -21,7 +21,7 @@ test("owner pages fit a phone screen; wide tables scroll inside their card", asy
   }
 });
 
-test("worker account fits a small phone, long PayPal email included (DL-2-01)", async ({ browser }) => {
+test("worker account fits a small phone, long PayPal email included", async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 360, height: 640 } })).newPage();
   await signInAs(page, "worker1");
   await page.goto("/work/settings");
@@ -71,7 +71,7 @@ test("going offline keeps the worker on the page with a notice", async ({ browse
   await page.waitForTimeout(16_000); // longer than the page's 15 s background refresh
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/work");
-  // DL-2-06: a form sent while offline is held on the page instead of opening the browser's error page.
+  // a form sent while offline is held on the page instead of opening the browser's error page.
   await page.evaluate(() => {
     const f = document.createElement("form");
     f.method = "post";

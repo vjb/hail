@@ -30,7 +30,7 @@ async function ensureFunds(page: Page, request: APIRequestContext, key: string, 
   const popupP = page.waitForEvent("popup");
   await page.locator("paypal-button").click();
   const r = await approvePayPalPopup(await popupP);
-  test.skip(r === "challenge", "PayPal sandbox showed a challenge — H3");
+  test.skip(r === "challenge", "PayPal sandbox showed a challenge");
   await expect(page.getByText("$200.00 added to your balance.")).toBeVisible({ timeout: 60_000 });
 }
 

@@ -83,7 +83,7 @@ describe("verification decision", () => {
   it("a missing item is uncertain", () => {
     expect(decide(items([true]), ["a", "b"])).toBe("uncertain");
   });
-  it("an item that doesn't match isn't the worker's failure, but the owner confirms it before pay (PF-008)", () => {
+  it("an item that doesn't match isn't the worker's failure, but the owner confirms it before pay", () => {
     const honest = [{ item: "a", passed: true, reason: "", confidence: 0.9 }, { item: "b", passed: false, cause: "item" as const, reason: "Serial differs", confidence: 0.9 }];
     expect(decide(honest, ["a", "b"])).toBe("uncertain");
     expect(decide([{ ...honest[1], cause: "proof" as const }], ["b"])).toBe("fail");
@@ -257,7 +257,7 @@ describe("proof certificate", () => {
   });
 });
 
-describe("doubts Hail sees without the model (D-033)", () => {
+describe("doubts Hail sees without the model", () => {
   async function postAndSubmit(photo: Buffer, opts: { location?: { lat: number; lng: number; radius_m?: number }; at?: { lat: number; lng: number; accuracy_m?: number }; worker?: string; provider?: AIProvider } = {}) {
     const ownerId = await makeUser("owner");
     await db().transaction((t) => creditTopup(t, ownerId, 10000, "CAP-" + ownerId));
@@ -281,7 +281,7 @@ describe("doubts Hail sees without the model (D-033)", () => {
     return { bountyId: b.id, r, worker };
   }
 
-  it("one base photo reused for another task, with a new code stamped on it, goes to the owner (PF-005)", async () => {
+  it("one base photo reused for another task, with a new code stamped on it, goes to the owner", async () => {
     const base = await uniquePhoto();
     const first = await postAndSubmit(base);
     expect(first.r?.result).toBe("pass");
@@ -294,7 +294,7 @@ describe("doubts Hail sees without the model (D-033)", () => {
     expect(await status(second.bountyId)).toBe("needs_owner_review");
   });
 
-  it("a turned or relabeled copy of the worker's own earlier photo goes to the owner (PF-037, D-038)", async () => {
+  it("a turned or relabeled copy of the worker's own earlier photo goes to the owner", async () => {
     let seen: { photos: number; earlier: number } | null = null;
     const matching: AIProvider = {
       ...fakeVerifier([true, true]),
@@ -320,7 +320,7 @@ describe("doubts Hail sees without the model (D-033)", () => {
     expect(second.r?.rationale).toMatch(/couldn't check whether these photos were reused/);
   });
 
-  it("inside the area only thanks to poor GPS accuracy goes to the owner (PF-007)", async () => {
+  it("inside the area only thanks to poor GPS accuracy goes to the owner", async () => {
     const place = { lat: 40.7587, lng: -73.9851, radius_m: 100 };
     const north278 = { lat: 40.7587 + 0.0025, lng: -73.9851, accuracy_m: 200 };
     const stretched = await postAndSubmit(await uniquePhoto(), { location: place, at: north278 });
@@ -331,7 +331,7 @@ describe("doubts Hail sees without the model (D-033)", () => {
   });
 });
 
-describe("hidden values (D-034)", () => {
+describe("hidden values", () => {
   it("reach the verifier, never the capture-time photo check", async () => {
     const seen: { photoCheck: unknown[]; verify: unknown[] } = { photoCheck: [], verify: [] };
     const base = fakeVerifier([true, true]);
@@ -371,7 +371,7 @@ describe("hidden values (D-034)", () => {
   });
 });
 
-describe("photos too fast for a person (D-036)", () => {
+describe("photos too fast for a person", () => {
   it("a photo arriving 2 s after its code goes to the owner", async () => {
     const ownerId = await makeUser("owner");
     await db().transaction((t) => creditTopup(t, ownerId, 10000, "CAP-" + ownerId));

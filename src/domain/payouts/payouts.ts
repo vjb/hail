@@ -7,7 +7,7 @@ import { createPayout, getPayoutBatch, PayPalError } from "@/integrations/paypal
 import { newId } from "@/lib/ids";
 
 // Worker payouts through PayPal Payouts. Exactly one payout per bounty (unique constraint).
-// sender_batch_id = payout_<bounty_id>; PayPal rejects a reused ID (D-004), which we treat as
+// sender_batch_id = payout_<bounty_id>; PayPal rejects a reused ID, which we treat as
 // "already sent" and recover the batch from the error's link.
 
 type PayoutRow = typeof payouts.$inferSelect;

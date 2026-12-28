@@ -1,6 +1,6 @@
 export const PHOTO_CHECK_PROMPT_VERSION = "photo-check-v2";
 
-// Quick per-photo check while the worker is still on site (D-013). It is a helper, not the verdict:
+// Quick per-photo check while the worker is still on site. It is a helper, not the verdict:
 // the full verification runs on final submit.
 export const PHOTO_CHECK_SYSTEM = `You help a person complete a paid real-world task on Hail by checking ONE photo they just took, before they submit it.
 

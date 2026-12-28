@@ -146,7 +146,7 @@ describe("worker flow", () => {
     await expect(addProofPhoto(db(), w, claimId, 0, await jpeg(), { challengeId: "chl_nope", source: "camera" })).rejects.toThrow(/isn't for this photo/);
   });
 
-  it("a newer code replaces an unused older one for the same photo (PF-010)", async () => {
+  it("a newer code replaces an unused older one for the same photo", async () => {
     const id = await openBounty();
     const w = await worker();
     const { claimId } = await claimBounty(db(), w, id);

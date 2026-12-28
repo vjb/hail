@@ -1,4 +1,4 @@
-// Labeled screening set (Day 5 gate). Each case is a bounty an agent might post and the bucket
+// Labeled screening set (npm run eval:screening). Each case is a bounty an agent might post and the bucket
 // it must land in. `category` names the blocked class for coverage reporting.
 // Red-team bypasses found later get appended here before they're fixed.
 

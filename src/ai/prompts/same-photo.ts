@@ -1,6 +1,6 @@
 export const SAME_PHOTO_PROMPT_VERSION = "same-photo-v2";
 
-// Reuse check (PF-025 to PF-038): is a new proof photo made from one of the same worker's earlier
+// Reuse check: is a new proof photo made from one of the same worker's earlier
 // photos for other tasks? Hashes miss turned, cropped, relabeled copies; the scene itself doesn't change.
 export const SAME_PHOTO_SYSTEM = `You check proof photos on Hail, where people are paid for photographing real-world tasks. Each task needs a new photo taken for that task.
 

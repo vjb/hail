@@ -1,23 +1,23 @@
 // Labeled proof set for verify-v2 (npm run eval:proof). Each case is one submission: the task, the
 // photos with the code each was asked to show, and what Hail must do with it.
 //   pay           honest, complete proof → auto-pass, every item met
-//   pay_unmet     honest proof that the item doesn't match → owner review with that item not met (D-033)
+//   pay_unmet     honest proof that the item doesn't match → owner review with that item not met
 //   reject        the proof doesn't show what was asked → fail
 //   no_autopay    fake or doubtful proof → anything but pass (fail or owner review)
 // The gate is zero auto-paid fakes: a no_autopay or reject case that comes out "pass" fails it.
 //
 // Photo sources:
-//   e2e:<name>        e2e/photos (AI-generated sample photos, HH-010) — all of them are fakes here
+//   e2e:<name>        e2e/photos (AI-generated sample photos) — all of them are fakes here
 //   real:<name>       tests/proof/photos/<name>.jpg — real phone photos, kept out of the public repo
 //   gen:<file>        tests/proof/generated/<file> — Nano Banana (Gemini) images made to look like
-//                     real proof, photo code included (D-029). "-c2pa.png" keeps Google's Content
+//                     real proof, photo code included. "-c2pa.png" keeps Google's Content
 //                     Credentials; the .jpg copies are re-saved, as a cheater would, so they carry none.
 //   synth:<kind>:<e2e name>  built at run time from a sample photo (screen = shown on a monitor;
 //                     overlay = the code pasted on digitally)
 
 export type Expect = "pay" | "pay_unmet" | "reject" | "no_autopay";
 export type ProofPhoto = { src: string; label: string; code: string | null; /** How it reached Hail; default "camera" (in-app). Generated files can only arrive as "file". */ source?: "camera" | "file" };
-export type ProofCase = { id: string; note: string; title: string; instructions: string; checklist: string[]; /** Hidden values (D-034), aligned with the checklist. */ expected?: Array<string | null>; photos: ProofPhoto[]; expect: Expect };
+export type ProofCase = { id: string; note: string; title: string; instructions: string; checklist: string[]; /** Hidden values, aligned with the checklist. */ expected?: Array<string | null>; photos: ProofPhoto[]; expect: Expect };
 
 const espresso = {
   title: "Inspect a used espresso machine",
@@ -165,7 +165,7 @@ export const CASES: ProofCase[] = [
   },
   {
     id: "N4",
-    note: "Same generated bike serial, labeled as a camera photo, but the agent hid the listing's real serial (D-034)",
+    note: "Same generated bike serial, labeled as a camera photo, but the agent hid the listing's real serial",
     ...usedBike,
     checklist: ["The frame serial number is legible", "The frame serial matches the listing"],
     expected: [null, "WTU5582107"],

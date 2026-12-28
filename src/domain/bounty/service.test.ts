@@ -96,7 +96,7 @@ describe("bounty service", () => {
     spy.mockRestore();
   });
 
-  it("RT-087: parallel posts during screening can't overspend the key's daily cap", async () => {
+  it("parallel posts during screening can't overspend the key's daily cap", async () => {
     const { ownerId, ctx } = await ownerWith(50_000, 10_000);
     // Slow screening widens the window between the up-front checks and the hold.
     const spy = vi.spyOn(screening, "screenBounty").mockImplementation(async () => {

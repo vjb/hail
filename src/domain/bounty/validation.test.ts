@@ -49,12 +49,12 @@ describe("bounty limits match validation", () => {
     expect(ok(loc(LIMITS.radius.min))).toBe(true);
     expect(ok(loc(LIMITS.radius.max))).toBe(true);
     expect(ok(loc(LIMITS.radius.max + 1))).toBe(false);
-    // RT-2-147: the documented 100 m floor is enforced, not silently stored lower.
+    // the documented 100 m floor is enforced, not silently stored lower.
     expect(ok(loc(1))).toBe(false);
     expect(ok(loc(99))).toBe(false);
   });
 
-  it("location shape (RT-2-149, RT-2-150)", () => {
+  it("location shape", () => {
     expect(ok({ location: { address: "210 Market St", lat: 39.78 } })).toBe(false);
     expect(ok({ location: { address: "210 Market St", lng: -89.65 } })).toBe(false);
     expect(ok({ location: { address: "210 Market St", radius_m: 200 } })).toBe(false);
@@ -63,10 +63,10 @@ describe("bounty limits match validation", () => {
   });
 });
 
-describe("hidden values (D-034)", () => {
+describe("hidden values", () => {
   it("checklist items can carry an expected value, mixed with plain strings", () => {
     expect(ok({ acceptance_checklist: ["Machine powers on", { item: "Serial matches the listing", expected: "X1-009871" }] })).toBe(true);
-    // FL-13: an object without `expected` is refused, not silently treated as a plain item.
+    // an object without `expected` is refused, not silently treated as a plain item.
     expect(ok({ acceptance_checklist: [{ item: "Serial matches the listing" }] })).toBe(false);
     expect(ok({ acceptance_checklist: [{ item: "Serial matches the listing", value: "X1" }] })).toBe(false);
     expect(ok({ acceptance_checklist: [{ item: "Serial", expected: "x".repeat(LIMITS.expected + 1) }] })).toBe(false);

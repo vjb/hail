@@ -16,13 +16,13 @@ export async function snapProof(database: DB, workerId: string, claimId: string,
   const { proofChallenges } = await import("@/db/schema");
   const { eq } = await import("drizzle-orm");
   const c = await issueChallenge(database, workerId, claimId, slot);
-  // A person takes a while to write the code and take the photo; pretend this one did (D-036).
+  // A person takes a while to write the code and take the photo; pretend this one did.
   const secs = opts.secondsAfterCode ?? 30;
   await database.update(proofChallenges).set({ issuedAt: new Date(Date.now() - secs * 1000) }).where(eq(proofChallenges.id, c.challengeId));
   return addProofPhoto(database, workerId, claimId, slot, file, { challengeId: c.challengeId, source: "camera" });
 }
 
-/** A photo no other test uses: random large color blocks, so each has its own stable fingerprint (D-033). */
+/** A photo no other test uses: random large color blocks, so each has its own stable fingerprint. */
 export async function uniquePhoto(width = 800, height = 600) {
   const sharp = (await import("sharp")).default;
   const rnd = (n: number) => Math.floor(Math.random() * n);

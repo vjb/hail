@@ -52,7 +52,7 @@ export default async function TaskDetail({ params }: PageProps<"/owner/tasks/[id
   const final = [...screens].reverse().find((s) => s.layer === "final");
   const timeline: TimelineItem[] = events.map((e) => {
     const detail = e.detail as { event?: string; rationale?: string; note?: string };
-    // A worker giving a task back uses the same transition as a lapsed reservation; say which (UAT-2-01).
+    // A worker giving a task back uses the same transition as a lapsed reservation; say which.
     const title = detail.event === "claim_expire" && e.actor.startsWith("worker:") ? "Given back by the worker; reopened" : (EVENT_TITLE[detail.event ?? ""] ?? e.toStatus);
     return { at: e.createdAt, title, status: e.toStatus, why: detail.rationale ?? detail.note };
   });
@@ -92,7 +92,7 @@ export default async function TaskDetail({ params }: PageProps<"/owner/tasks/[id
             </h2>
             {proof.verification &&
               (proof.verification.result !== "pass" && ["approved", "paying", "paid"].includes(b.status) ? (
-                // Accepted after review or appeal: the verifier's doubt is history, not the outcome (DL-2-02).
+                // Accepted after review or appeal: the verifier's doubt is history, not the outcome.
                 <span className="pill pill-paid">Accepted after review</span>
               ) : (
                 <span className={`pill pill-${proof.verification.result === "pass" ? "paid" : proof.verification.result === "fail" ? "blocked" : "review"}`}>

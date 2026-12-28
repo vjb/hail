@@ -1,4 +1,4 @@
-/* Hail design system — tokens and core component styles (docs/06-design-system.md).
+/* Hail design system — tokens and core component styles.
    Color values must match src/design/tokens.ts (enforced by a test). */
 
 :root {
@@ -257,7 +257,7 @@ img {
 .btn:active {
   transform: translateY(1px);
 }
-/* Disabled buttons read as neutral, not as a faded version of their color (keeps AA contrast, DL-1-10). */
+/* Disabled buttons read as neutral, not as a faded version of their color (keeps AA contrast). */
 .btn:disabled,
 .btn[aria-disabled="true"] {
   background: var(--surface);
@@ -428,7 +428,7 @@ img {
 .task-card:hover {
   border-color: var(--ink-2);
 }
-/* Pay is always top-right and the biggest thing on the card, however long the title (DL-1-08). */
+/* Pay is always top-right and the biggest thing on the card, however long the title. */
 .task-card-top {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -561,13 +561,13 @@ img {
 .table-wrap {
   overflow-x: auto;
   max-width: 100%;
-  /* Edge shadows appear only where there's more to scroll to (DL-2-08). */
+  /* Edge shadows appear only where there's more to scroll to. */
   background:
     linear-gradient(to right, var(--surface) 30%, transparent) left / 32px 100% no-repeat local,
     linear-gradient(to left, var(--surface) 30%, transparent) right / 32px 100% no-repeat local,
     linear-gradient(to right, var(--line), transparent) left / 12px 100% no-repeat scroll,
     linear-gradient(to left, var(--line), transparent) right / 12px 100% no-repeat scroll;
-  /* The shorthand resets the color; keep the card's own surface so the middle matches the edges (DL-3-01). */
+  /* The shorthand resets the color; keep the card's own surface so the middle matches the edges. */
   background-color: var(--surface);
 }
 table.data {
@@ -600,7 +600,7 @@ table.data th.num {
   min-height: 100vh;
 }
 /* Grid children default to min-width: auto, so a wide table stretched the whole page on phones
-   instead of scrolling inside its wrapper (DL-1-03). */
+   instead of scrolling inside its wrapper. */
 .owner-shell > * {
   min-width: 0;
 }
@@ -937,7 +937,7 @@ table.data th.num {
 }
 
 /* Worker task detail: the claim action stays reachable above the bottom nav, on an opaque bar so
-   it never sits on top of the task text (DL-1-01). */
+   it never sits on top of the task text. */
 .claim-bar {
   position: sticky;
   bottom: 65px; /* flush with the worker nav: 64px links + 1px border */
@@ -988,7 +988,7 @@ table.data th.num {
   overflow-wrap: anywhere;
 }
 
-/* "View and claim →" on worker task cards (F-2): reads as the card's action. */
+/* "View and claim →" on worker task cards: reads as the card's action. */
 .task-card-cue {
   align-self: flex-end;
   font-weight: 600;

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { samplePhoto, takePhoto } from "./fixtures";
 import { expectAccessible, signInAs } from "./helpers";
 
-// D-028: a task with coordinates can only be submitted from within its radius.
+// a task with coordinates can only be submitted from within its radius.
 const SQUARE = { latitude: 40.7587, longitude: -73.9851 };
 
 test("on-site task: blocked from across town, accepted on site", async ({ browser, request }) => {
@@ -42,7 +42,7 @@ test("on-site task: blocked from across town, accepted on site", async ({ browse
     await giveBack.click();
     await expect(giveBack).toBeHidden({ timeout: 15_000 });
   }
-  // F-2: the task list shows distances once the worker chooses to share their location.
+  // the task list shows distances once the worker chooses to share their location.
   await page.goto("/work");
   const card = page.getByRole("link", { name: new RegExp(title) });
   await expect(card.getByText("View and claim →")).toBeVisible();
