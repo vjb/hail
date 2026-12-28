@@ -22,25 +22,26 @@ const refusedForGood = (e: unknown): e is PayPalError =>
 
 function normalizeRefundStatus(rawStatus: string): "COMPLETED" | "PENDING" | "FAILED" {
   if (rawStatus === "COMPLETED") return "COMPLETED";
-  if (rawStatus === "PENDING") return "PENDING";
-  return "FAILED";
+  if (rawStatus === "FAILED" || rawStatus === "CANCELLED") return "FAILED";
+  return "PENDING";
 }
 
 async function attemptRefundPart(withdrawalId: string, part: RefundPart): Promise<{ part: RefundPart; error: string | null }> {
+  const isLookup = Boolean(part.refundId && part.status === "PENDING");
   try {
-    const r =
-      part.refundId && part.status === "PENDING"
-        ? await getRefund(part.refundId)
-        : await refundCapture(part.captureId, part.amountCents, `withdraw_${withdrawalId}_${part.topupId}`, "Hail balance withdrawal");
+    const r = isLookup
+      ? await getRefund(part.refundId!)
+      : await refundCapture(part.captureId, part.amountCents, `withdraw_${withdrawalId}_${part.topupId}`, "Hail balance withdrawal");
     return {
       part: { ...part, refundId: r.id ?? part.refundId, status: normalizeRefundStatus(r.status) },
       error: null,
     };
   } catch (e) {
     const msg = e instanceof PayPalError ? `${e.status} ${e.errorName ?? ""}`.trim() : e instanceof Error ? e.message : String(e);
-    // Only definite client rejections roll back immediately; timeouts/5xx may have succeeded on PayPal.
+    // Only a definite client rejection on refundCapture rolls back immediately; a failed status lookup
+    // for an already-accepted refund (or any timeout/5xx) stays pending so it can never pay twice.
     return {
-      part: { ...part, status: refusedForGood(e) ? "FAILED" : "UNKNOWN" },
+      part: { ...part, status: !isLookup && refusedForGood(e) ? "FAILED" : isLookup ? "PENDING" : "UNKNOWN" },
       error: msg,
     };
   }
@@ -201,6 +202,45 @@ export async function settlePendingWithdrawals(database: DB, now = new Date()) {
     if (after && after.status !== "pending") settled++;
   }
   return { checked: open.length, settled };
+}
+
+export function describeWithdrawalOutcome(r: {
+  amountCents: number;
+  status: "pending" | "completed" | "failed";
+  refundedCents: number;
+  parts: RefundPart[];
+}): { ok?: string; error?: string } {
+  const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+  const failedCents = r.parts.filter((p) => p.status === "FAILED").reduce((s, p) => s + p.amountCents, 0);
+  const pendingCents = r.parts.filter((p) => p.status !== "COMPLETED" && p.status !== "FAILED").reduce((s, p) => s + p.amountCents, 0);
+
+  if (r.status === "pending") {
+    if (r.refundedCents > 0 && failedCents > 0) {
+      return {
+        error: `${usd(r.refundedCents)} is on its way to PayPal, ${usd(pendingCents)} is still being processed (please don't submit it again; check your Balance page), and ${usd(failedCents)} couldn't be refunded and is back in your available balance.`,
+      };
+    }
+    if (r.refundedCents > 0) {
+      return {
+        ok: `${usd(r.refundedCents)} is on its way back to your PayPal account, and ${usd(pendingCents)} is still being processed. Please don't submit it again — check your Balance page for updates.`,
+      };
+    }
+    if (failedCents > 0) {
+      return {
+        error: `${usd(pendingCents)} is still being processed with PayPal (please don't submit it again; check your Balance page), and ${usd(failedCents)} couldn't be refunded and is back in your available balance.`,
+      };
+    }
+    return {
+      ok: `Your ${usd(pendingCents || r.amountCents)} withdrawal is being processed with PayPal. Please don't submit it again — check your Balance page for updates.`,
+    };
+  }
+  if (r.refundedCents === r.amountCents) {
+    return { ok: `${usd(r.refundedCents)} is on its way back to your PayPal account.` };
+  }
+  if (r.refundedCents > 0) {
+    return { error: `Only ${usd(r.refundedCents)} could be refunded. The rest is back in your available balance.` };
+  }
+  return { error: "PayPal couldn't process the refund. Nothing was withdrawn; please try again later." };
 }
 
 export async function listWithdrawals(database: DB, ownerId: string) {

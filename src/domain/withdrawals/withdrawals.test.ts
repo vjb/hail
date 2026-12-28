@@ -1,9 +1,17 @@
 import { getTableName } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DB } from "@/db/client";
 import { setPayPalFetch } from "@/integrations/paypal/client";
 import * as withdrawalsMod from "./withdrawals";
 import { withdraw } from "./withdrawals";
+
+let currentFakeDb: DB | null = null;
+let currentOwnerId = "usr_owner1";
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ requireRole: async () => ({ id: currentOwnerId, role: "owner" }) }));
+vi.mock("@/db/client", () => ({ db: () => currentFakeDb }));
 
 type TopupState = { id: string; ownerId: string; captureId: string; amountCents: number; refundedCents: number; status: "captured"; capturedAt: Date };
 type LedgerState = { id: number; ownerId: string; txnKey: string; account: string; amountCents: number; kind: string; memo?: string };
@@ -305,5 +313,104 @@ describe("withdrawals settlement and timeout recovery", () => {
     expect(state.topups[0].refundedCents).toBe(0);
     expect(state.withdrawals[0].status).toBe("failed");
     expect(netSum()).toBe(0);
+  });
+
+  it("keeps an already-accepted PENDING refund pending when getRefund fails with 404/400/422, and only rolls back on FAILED/CANCELLED status", async () => {
+    let lookupMode: "404" | "422" | "completed" = "404";
+    setPayPalFetch(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/v1/oauth2/token")) return Response.json({ access_token: "tok", expires_in: 3600, scope: "" });
+      if (url.includes("/captures/") && url.endsWith("/refund")) {
+        return Response.json({ id: "REF_PEND_1", status: "PENDING" }, { status: 201 });
+      }
+      if (url.endsWith("/v2/payments/refunds/REF_PEND_1")) {
+        if (lookupMode === "404") return Response.json({ name: "RESOURCE_NOT_FOUND" }, { status: 404 });
+        if (lookupMode === "422") return Response.json({ name: "UNPROCESSABLE_ENTITY" }, { status: 422 });
+        return Response.json({ id: "REF_PEND_1", status: "COMPLETED" }, { status: 200 });
+      }
+      return Response.json({}, { status: 404 });
+    });
+
+    const { db, state, ownerId, available, netSum } = makeFakeDb();
+    const res = await withdraw(db, ownerId, 2000);
+    expect(res.status).toBe("pending");
+    expect(available()).toBe(3000);
+
+    // A 404 or 422 on getRefund must NOT mark the accepted refund FAILED or double-credit available!
+    const swept404 = await withdrawalsMod.settlePendingWithdrawals(db, new Date("2026-10-25T02:00:00Z"));
+    expect(swept404).toEqual({ checked: 1, settled: 0 });
+    expect(state.withdrawals[0].status).toBe("pending");
+    expect(state.withdrawals[0].refunds[0]).toMatchObject({ refundId: "REF_PEND_1", status: "PENDING" });
+    expect(available()).toBe(3000);
+    expect(state.topups[0].refundedCents).toBe(2000);
+    expect(netSum()).toBe(0);
+
+    lookupMode = "422";
+    const swept422 = await withdrawalsMod.settlePendingWithdrawals(db, new Date("2026-10-25T02:05:00Z"));
+    expect(swept422).toEqual({ checked: 1, settled: 0 });
+    expect(state.withdrawals[0].status).toBe("pending");
+    expect(available()).toBe(3000);
+
+    // Once getRefund returns COMPLETED, it settles cleanly.
+    lookupMode = "completed";
+    const sweptOk = await withdrawalsMod.settlePendingWithdrawals(db, new Date("2026-10-25T02:10:00Z"));
+    expect(sweptOk).toEqual({ checked: 1, settled: 1 });
+    expect(state.withdrawals[0].status).toBe("completed");
+    expect(available()).toBe(3000);
+    expect(netSum()).toBe(0);
+  });
+
+  it("tells the owner when a withdrawal is pending (or part-paid, part-pending) instead of asking them to retry or claiming pending funds returned", async () => {
+    const { withdrawAction } = await import("@/app/owner/actions");
+
+    // Case 1: full timeout -> pending (refundedCents = 0, status = "pending")
+    setPayPalFetch(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/v1/oauth2/token")) return Response.json({ access_token: "tok", expires_in: 3600, scope: "" });
+      if (url.includes("/refund")) throw new TypeError("fetch failed: timeout");
+      return Response.json({}, { status: 404 });
+    });
+    const fake1 = makeFakeDb("usr_owner1", 5000);
+    currentFakeDb = fake1.db;
+    currentOwnerId = fake1.ownerId;
+    const form1 = new FormData();
+    form1.set("amount", "20");
+    const msg1 = await withdrawAction({}, form1);
+    expect(msg1.error).toBeUndefined();
+    expect(msg1.ok).toMatch(/being processed/i);
+    expect(msg1.ok).toMatch(/don't|do not/i);
+    expect(msg1.ok).toMatch(/balance/i);
+    expect(msg1.ok).not.toMatch(/Nothing was withdrawn|try again/i);
+
+    // Case 2: two captures ($30 newer, $30 older), withdraw $50 -> $30 COMPLETED, $20 PENDING/timeout
+    setPayPalFetch(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/v1/oauth2/token")) return Response.json({ access_token: "tok", expires_in: 3600, scope: "" });
+      if (url.includes("/captures/CAP_1/refund")) return Response.json({ id: "REF_1", status: "COMPLETED" }, { status: 201 });
+      if (url.includes("/captures/CAP_2/refund")) return Response.json({ id: "REF_2", status: "PENDING" }, { status: 201 });
+      return Response.json({}, { status: 404 });
+    });
+    const fake2 = makeFakeDb("usr_owner1", 3000);
+    fake2.state.topups.push({
+      id: "top_2",
+      ownerId: fake2.ownerId,
+      captureId: "CAP_2",
+      amountCents: 3000,
+      refundedCents: 0,
+      status: "captured",
+      capturedAt: new Date("2026-10-24T00:00:00Z"),
+    });
+    fake2.state.ledger.push(
+      { id: 3, ownerId: fake2.ownerId, txnKey: "topup:CAP_2", account: "paypal_clearing", amountCents: -3000, kind: "topup" },
+      { id: 4, ownerId: fake2.ownerId, txnKey: "topup:CAP_2", account: "available", amountCents: 3000, kind: "topup" },
+    );
+    currentFakeDb = fake2.db;
+    const form2 = new FormData();
+    form2.set("amount", "50");
+    const msg2 = await withdrawAction({}, form2);
+    expect(`${msg2.ok ?? ""} ${msg2.error ?? ""}`).not.toMatch(/back in your available balance/i);
+    expect(msg2.ok).toMatch(/\$30\.00/);
+    expect(msg2.ok).toMatch(/\$20\.00/);
+    expect(msg2.ok).toMatch(/being processed/i);
   });
 });
