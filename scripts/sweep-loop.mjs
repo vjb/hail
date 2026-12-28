@@ -1,4 +1,4 @@
-// Local stand-in for the Render cron job: runs the sweeper every N seconds (default 20).
+// Runs the sweeper against the local app every N seconds (default 20).
 // Usage: npm run sweep:loop [-- 20]
 const every = Number(process.argv[2] ?? 20) * 1000;
 const base = process.env.APP_BASE_URL ?? "http://localhost:3000";

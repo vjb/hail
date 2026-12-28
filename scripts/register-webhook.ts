@@ -1,8 +1,8 @@
 /**
  * Registers (or reuses) the PayPal sandbox webhook for <base-url>/api/webhooks/paypal
  * and writes its ID to .env as PAYPAL_WEBHOOK_ID.
- * Usage: npm run webhook:register -- https://your-tunnel-or-render-host [--print-only]
- * --print-only registers without touching .env (for the hosted app; set the ID in Render instead).
+ * Usage: npm run webhook:register -- https://your-tunnel-host [--print-only]
+ * --print-only registers without touching .env (for a hosted copy; set the ID there instead).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createWebhook, listWebhooks, WEBHOOK_EVENT_TYPES } from "../src/integrations/paypal/client";

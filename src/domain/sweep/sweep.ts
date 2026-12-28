@@ -8,7 +8,7 @@ import { verifySubmission } from "@/domain/verify/verify";
 import { expireOverdueClaims } from "@/domain/work/work";
 
 /**
- * The sweeper (Render Cron every minute; `npm run sweep:loop` locally). Idempotent; every step can
+ * The sweeper (`npm run sweep:loop` runs it on a timer). Idempotent; every step can
  * run concurrently with user actions because each one re-checks state under a row lock.
  */
 export async function sweep(database: DB, now = new Date()) {
