@@ -18,7 +18,6 @@
     "e2e": "node --env-file-if-exists=.env node_modules/@playwright/test/cli.js test",
     "screenshots": "tsx --env-file-if-exists=.env scripts/screenshots.ts",
     "key:create": "tsx --env-file-if-exists=.env scripts/create-key.ts",
-    "art:export": "tsx scripts/export-art.tsx",
     "eval:screening": "tsx --env-file=.env scripts/eval-screening.ts",
     "eval:proof": "tsx --env-file=.env scripts/eval-proof.ts",
     "eval:reuse": "tsx --env-file=.env scripts/eval-reuse.ts",
