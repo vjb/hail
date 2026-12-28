@@ -11,6 +11,7 @@ import { verifySubmission } from "@/domain/verify/verify";
 import { fileAppeal } from "@/domain/timers/timers";
 import { claimBounty, releaseClaim, setPayPalEmail, submitProof } from "@/domain/work/work";
 import { requireRole } from "@/lib/auth";
+import { parseSubmittedLocation } from "@/lib/geo";
 
 export type WorkState = { ok?: string; error?: string };
 
@@ -41,8 +42,6 @@ export async function releaseAction(_: WorkState, form: FormData): Promise<WorkS
   redirect("/work?returned=1");
 }
 
-const loc = z.object({ lat: z.number(), lng: z.number(), accuracy_m: z.number().optional() }).nullable();
-
 export async function submitAction(_: WorkState, form: FormData): Promise<WorkState> {
   const w = await requireRole("worker");
   const texts: Record<number, string> = {};
@@ -50,12 +49,8 @@ export async function submitAction(_: WorkState, form: FormData): Promise<WorkSt
     const m = /^text-(\d+)$/.exec(k);
     if (m) texts[Number(m[1])] = String(v);
   }
-  let location: z.infer<typeof loc> = null;
   const rawLoc = form.get("location");
-  if (rawLoc) {
-    const parsed = loc.safeParse(JSON.parse(String(rawLoc)));
-    if (parsed.success) location = parsed.data;
-  }
+  const location = typeof rawLoc === "string" ? parseSubmittedLocation(rawLoc) : null;
   let submitted: { submissionId: string };
   try {
     submitted = await submitProof(db(), w.id, String(form.get("claimId")), { notes: String(form.get("notes") ?? ""), texts, location });

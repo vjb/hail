@@ -72,11 +72,14 @@ export function handler<A extends unknown[]>(fn: (...args: A) => Promise<Respons
 }
 
 export async function authenticate(req: Request): Promise<ApiKeyRecord> {
-  const ipKey = `badkey:${clientIp(req.headers)}`;
-  const blocked = isBlocked(ipKey, LIMITS.badKeyPerIp);
-  if (blocked.blocked) throw new ApiError("rate_limited", `Too many requests with a missing or invalid API key. Try again in ${blocked.retryAfterSec} seconds.`, blocked.retryAfterSec);
+  const ip = clientIp(req.headers);
+  const ipKey = ip ? `badkey:${ip}` : null;
+  if (ipKey) {
+    const blocked = isBlocked(ipKey, LIMITS.badKeyPerIp);
+    if (blocked.blocked) throw new ApiError("rate_limited", `Too many requests with a missing or invalid API key. Try again in ${blocked.retryAfterSec} seconds.`, blocked.retryAfterSec);
+  }
   const fail = (code: ErrorCode, message: string) => {
-    hit(ipKey, LIMITS.badKeyPerIp);
+    if (ipKey) hit(ipKey, LIMITS.badKeyPerIp);
     return new ApiError(code, message);
   };
   const header = req.headers.get("authorization") ?? "";

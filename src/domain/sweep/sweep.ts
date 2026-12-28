@@ -5,6 +5,7 @@ import { deliverCallbacks } from "@/domain/callbacks/callbacks";
 import { pollPayouts, startPayout } from "@/domain/payouts/payouts";
 import { expireBounties, lapseReviews, reopenUnappealed } from "@/domain/timers/timers";
 import { verifySubmission } from "@/domain/verify/verify";
+import { settlePendingWithdrawals } from "@/domain/withdrawals/withdrawals";
 import { expireOverdueClaims } from "@/domain/work/work";
 
 /**
@@ -32,6 +33,7 @@ export async function sweep(database: DB, now = new Date()) {
   for (const b of approved) await startPayout(database, b.id);
 
   const payouts = await pollPayouts(database);
+  const withdrawalsSettled = await settlePendingWithdrawals(database, now);
   const callbacks = await deliverCallbacks(database, { now });
   return {
     claimsExpired,
@@ -42,6 +44,8 @@ export async function sweep(database: DB, now = new Date()) {
     payoutsStarted: approved.length,
     payoutsChecked: payouts.checked,
     payoutsSettled: payouts.settled,
+    withdrawalsChecked: withdrawalsSettled.checked,
+    withdrawalsSettled: withdrawalsSettled.settled,
     callbacksDue: callbacks.due,
     callbacksDelivered: callbacks.delivered,
   };

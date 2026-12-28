@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as geo from "./geo";
 import { checkLocation, distanceMeters, placeOf } from "./geo";
 
 // Times Square (Father Duffy Square) and nearby points.
@@ -26,5 +27,19 @@ describe("on-site rule", () => {
     expect(checkLocation(TS, { lat: 40.7614, lng: -73.9851, accuracy_m: 180 })).toMatchObject({ ok: true });
     // A huge accuracy figure only buys 200 m.
     expect(checkLocation(TS, { lat: 40.7700, lng: -73.9851, accuracy_m: 5000 })).toMatchObject({ ok: false, allowanceM: 200 });
+  });
+
+  it("parses submitted location JSON safely without throwing on malformed input", () => {
+    const parseLoc = (geo as Record<string, unknown>).parseSubmittedLocation as ((raw: unknown) => unknown) | undefined;
+    expect(typeof parseLoc).toBe("function");
+    expect(parseLoc!(JSON.stringify({ lat: 40.7587, lng: -73.9851, accuracy_m: 12 }))).toEqual({
+      lat: 40.7587,
+      lng: -73.9851,
+      accuracy_m: 12,
+    });
+    expect(parseLoc!("{bad json")).toBeNull();
+    expect(parseLoc!(JSON.stringify({ lat: 999, lng: 0 }))).toBeNull();
+    expect(parseLoc!(null)).toBeNull();
+    expect(parseLoc!("")).toBeNull();
   });
 });

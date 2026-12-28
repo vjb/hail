@@ -1,7 +1,7 @@
 // Fixed-window rate limits kept in process memory. Hail runs one web instance, so this is
 // enough; a restart forgets the counts, which only loosens limits briefly.
 
-type Window = { start: number; count: number };
+type Window = { start: number; count: number; limit: number };
 
 const windows = new Map<string, Window>();
 const MAX_TRACKED = 20_000;
@@ -37,7 +37,7 @@ export function hit(key: string, l: Limit, now = Date.now()): { ok: true } | { o
   let w = current(key, l, now);
   if (!w) {
     if (windows.size >= MAX_TRACKED) sweep(now);
-    w = { start: now, count: 0 };
+    w = { start: now, count: 0, limit: l.limit };
     windows.set(key, w);
   }
   w.count++;
@@ -57,12 +57,22 @@ export function clear(key: string) {
 function sweep(now: number) {
   const longest = Math.max(...Object.values(LIMITS).map((l) => l.windowMs));
   for (const [k, w] of windows) if (now - w.start >= longest) windows.delete(k);
-  if (windows.size >= MAX_TRACKED) windows.clear();
+  if (windows.size < MAX_TRACKED) return;
+  // Evict the oldest unblocked key first so single-hit noise cannot clear an active block.
+  for (const [k, w] of windows) {
+    if (w.count < w.limit) {
+      windows.delete(k);
+      return;
+    }
+  }
+  const oldest = windows.keys().next().value;
+  if (oldest !== undefined) windows.delete(oldest);
 }
 
-/** Best-effort client IP: the first X-Forwarded-For entry set by the hosting proxy. */
-export function clientIp(headers: Headers) {
-  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip") || "unknown";
+/** Best-effort client IP: reads forwarded headers only when TRUST_PROXY=true says a proxy is in front; null otherwise. */
+export function clientIp(headers: Headers): string | null {
+  if (process.env.TRUST_PROXY !== "true") return null;
+  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip")?.trim() || null;
 }
 
 /** Test helper. */

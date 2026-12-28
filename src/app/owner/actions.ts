@@ -11,7 +11,7 @@ import { SCREEN_CATEGORIES } from "@/ai/provider";
 import { requireRole } from "@/lib/auth";
 import { decideAppeal } from "@/domain/timers/timers";
 import { retryPayout, settleSoon } from "@/domain/payouts/payouts";
-import { withdraw } from "@/domain/withdrawals/withdrawals";
+import { describeWithdrawalOutcome, withdraw } from "@/domain/withdrawals/withdrawals";
 
 export type FormState = { ok?: string; error?: string; rawKey?: string };
 
@@ -134,9 +134,7 @@ export async function withdrawAction(_: FormState, form: FormData): Promise<Form
   try {
     const r = await withdraw(db(), owner.id, Math.round(dollars * 100));
     revalidatePath("/owner", "layout");
-    if (r.refundedCents === r.amountCents) return { ok: `$${(r.refundedCents / 100).toFixed(2)} is on its way back to your PayPal account.` };
-    if (r.refundedCents > 0) return { error: `Only $${(r.refundedCents / 100).toFixed(2)} could be refunded. The rest is back in your available balance.` };
-    return { error: "PayPal couldn't process the refund. Nothing was withdrawn; please try again later." };
+    return describeWithdrawalOutcome(r);
   } catch (e) {
     return { error: friendly(e) };
   }

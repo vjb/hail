@@ -19,6 +19,21 @@ import { CHALLENGE, fromNow, scaled, WINDOWS } from "@/lib/time";
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
 const MAX_EDGE = 1600;
 
+function pgErrorInfo(e: unknown): { code?: string; detail: string } {
+  const parts: string[] = [];
+  let code: string | undefined;
+  let cur: unknown = e;
+  for (let depth = 0; depth < 4 && cur && typeof cur === "object"; depth++) {
+    const obj = cur as { code?: unknown; constraint?: unknown; constraint_name?: unknown; detail?: unknown; message?: unknown; cause?: unknown };
+    if (!code && typeof obj.code === "string") code = obj.code;
+    for (const field of [obj.constraint, obj.constraint_name, obj.detail, obj.message]) {
+      if (typeof field === "string" && field) parts.push(field);
+    }
+    cur = obj.cause;
+  }
+  return { code, detail: parts.join(" ") };
+}
+
 /** Open bounties a worker can claim: open, not expired, newest first. */
 export async function listOpenBounties(database: DB) {
   return database
@@ -78,6 +93,13 @@ export async function claimBounty(database: DB, workerId: string, bountyId: stri
   if (!worker.paypalEmail) throw new DomainError("invalid_state", "Add your PayPal email before claiming a task, so we know where to pay you.");
   await expireOverdueClaims(database);
   return database.transaction(async (tx) => {
+    const [locked] = await tx
+      .select({ id: users.id, suspendedAt: users.suspendedAt })
+      .from(users)
+      .where(eq(users.id, workerId))
+      .for("update");
+    if (!locked) throw new DomainError("forbidden", "Only workers can do that.");
+    if (locked.suspendedAt) throw new DomainError("forbidden", SUSPENDED_MESSAGE);
     const [mine] = await tx.select({ id: claims.id }).from(claims).where(and(eq(claims.workerId, workerId), eq(claims.status, "active")));
     if (mine) throw new DomainError("invalid_state", "You already have a task reserved. Finish or release it first.");
     const [b] = await tx.select().from(bounties).where(eq(bounties.id, bountyId)).for("update");
@@ -86,7 +108,18 @@ export async function claimBounty(database: DB, workerId: string, bountyId: stri
     if (b.expiresAt <= new Date()) throw new DomainError("invalid_state", "This task has expired.");
     const id = newId("clm");
     const expiresAt = new Date(Math.min(fromNow(WINDOWS.claim).getTime(), b.expiresAt.getTime()));
-    await tx.insert(claims).values({ id, bountyId, workerId, expiresAt });
+    try {
+      await tx.insert(claims).values({ id, bountyId, workerId, expiresAt });
+    } catch (e) {
+      const pg = pgErrorInfo(e);
+      if (pg.code === "23505" && /claims_one_active_worker_uq/.test(pg.detail)) {
+        throw new DomainError("invalid_state", "You already have a task reserved. Finish or release it first.");
+      }
+      if (pg.code === "23505" && /claims_one_active_uq/.test(pg.detail)) {
+        throw new DomainError("invalid_state", "Someone else just claimed this task, or it's no longer open.");
+      }
+      throw e;
+    }
     await transition(tx, bountyId, "claim", `worker:${workerId}`, { claimId: id });
     return { claimId: id, expiresAt };
   });
@@ -290,7 +323,8 @@ export async function connectPayPal(database: DB, workerId: string, profile: { p
       .set({ paypalPayerId: profile.payerId, paypalEmail: profile.email, paypalVerified: profile.verified, paypalConnectedAt: new Date() })
       .where(eq(users.id, workerId));
   } catch (e) {
-    if ((e as { code?: string }).code === "23505" || /unique/i.test(String((e as Error).message))) {
+    const pg = pgErrorInfo(e);
+    if (pg.code === "23505" || /unique/i.test(pg.detail)) {
       throw new DomainError("invalid_state", "This PayPal account is already connected to another Hail worker. Each worker needs their own PayPal account.");
     }
     throw e;

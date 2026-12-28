@@ -14,14 +14,15 @@ export async function signInAction(_prev: SignInState, form: FormData): Promise<
   if (!email || !password) return { error: "Enter your email and password.", email };
   // Failed attempts are limited per email and per IP; a successful sign-in clears the email's count.
   const emailKey = `signin:${email.toLowerCase()}`;
-  const ipKey = `signin-ip:${clientIp(await headers())}`;
-  if (isBlocked(emailKey, LIMITS.signInPerEmail).blocked || isBlocked(ipKey, LIMITS.signInPerIp).blocked) {
+  const ip = clientIp(await headers());
+  const ipKey = ip ? `signin-ip:${ip}` : null;
+  if (isBlocked(emailKey, LIMITS.signInPerEmail).blocked || (ipKey !== null && isBlocked(ipKey, LIMITS.signInPerIp).blocked)) {
     return { error: "Too many sign-in attempts. Wait a few minutes and try again.", email };
   }
   const user = await signIn(email, password);
   if (!user) {
     hit(emailKey, LIMITS.signInPerEmail);
-    hit(ipKey, LIMITS.signInPerIp);
+    if (ipKey) hit(ipKey, LIMITS.signInPerIp);
     return { error: "That email and password don't match an account.", email };
   }
   clear(emailKey);
@@ -42,8 +43,8 @@ export async function demoSignInAction(form: FormData) {
   if (!env().DEMO_QUICK_SIGNIN) redirect("/sign-in");
   const which = String(form.get("account")) as keyof typeof DEMO_ACCOUNTS;
   const vars = DEMO_ACCOUNTS[which];
-  const ipKey = `demo-signin-ip:${clientIp(await headers())}`;
-  if (!vars || !hit(ipKey, LIMITS.signInPerIp).ok) redirect("/sign-in");
+  const ip = clientIp(await headers());
+  if (!vars || (ip !== null && !hit(`demo-signin-ip:${ip}`, LIMITS.signInPerIp).ok)) redirect("/sign-in");
   const user = await signIn(process.env[vars[0]] ?? "", process.env[vars[1]] ?? "");
   redirect(user ? homeFor(user.role) : "/sign-in");
 }

@@ -40,8 +40,8 @@ const expectedValue = z
   .trim()
   .min(1, "acceptance_checklist[].expected can't be empty")
   .max(LIMITS.expected, "acceptance_checklist[].expected must be 120 characters or fewer")
-  // Matching ignores case, spaces and dashes, so the value needs something left to match.
-  .refine((v) => /[\p{L}\p{N}]/u.test(v), "acceptance_checklist[].expected needs at least one letter or digit");
+  // Matching and redaction ignore case, spaces and dashes, and redaction requires >= 3 alphanumeric characters.
+  .refine((v) => (v.match(/[\p{L}\p{N}]/gu) ?? []).length >= 3, "acceptance_checklist[].expected needs at least 3 letters or digits");
 
 const httpsUrl = z
   .string()
