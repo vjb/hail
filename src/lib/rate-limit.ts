@@ -69,10 +69,10 @@ function sweep(now: number) {
   if (oldest !== undefined) windows.delete(oldest);
 }
 
-/** Best-effort client IP: reads forwarded headers only when TRUST_PROXY=true says a proxy is in front. */
-export function clientIp(headers: Headers) {
-  if (process.env.TRUST_PROXY !== "true") return "unknown";
-  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip")?.trim() || "unknown";
+/** Best-effort client IP: reads forwarded headers only when TRUST_PROXY=true says a proxy is in front; null otherwise. */
+export function clientIp(headers: Headers): string | null {
+  if (process.env.TRUST_PROXY !== "true") return null;
+  return headers.get("x-forwarded-for")?.split(",")[0]?.trim() || headers.get("x-real-ip")?.trim() || null;
 }
 
 /** Test helper. */

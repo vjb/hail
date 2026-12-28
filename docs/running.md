@@ -12,7 +12,7 @@ npm run dev               # http://localhost:3000
 npm run sweep:loop        # in a second terminal: the timers
 ```
 
-`SESSION_SECRET` and `SWEEP_SECRET` are random strings of 32 characters or more. "Try the demo" on the sign-in page signs you in as the owner or a worker. `DEMO_TIME_SCALE=60` makes the 24-hour windows last 24 minutes.
+`SESSION_SECRET` and `SWEEP_SECRET` are random strings of 32 characters or more. "Try the demo" on the sign-in page signs you in as the owner or a worker. `DEMO_TIME_SCALE=60` makes the 24-hour windows last 24 minutes. When hosting Hail behind a reverse proxy that sets `X-Forwarded-For` or `X-Real-IP`, set `TRUST_PROXY=true` so per-IP rate limits on failed sign-ins and invalid API keys apply alongside the per-email and per-key limits.
 
 The sweeper expires tasks, applies the 24-hour rules, checks on payouts and sends callbacks. Without it, none of those happen.
 
