@@ -117,11 +117,14 @@ function makeConcurrentClaimDb(opts: { throwWorkerUniqueViolation?: boolean } = 
             await Promise.resolve();
             if (name === "claims") {
               if (opts.throwWorkerUniqueViolation) {
-                const err = Object.assign(new Error('duplicate key value violates unique constraint "claims_one_active_worker_uq"'), {
+                const pgErr = Object.assign(new Error('duplicate key value violates unique constraint "claims_one_active_worker_uq"'), {
                   code: "23505",
                   constraint: "claims_one_active_worker_uq",
                 });
-                throw err;
+                // drizzle-orm 0.45 wraps pg DatabaseError inside DrizzleQueryError.cause
+                throw new Error('Failed query: insert into "claims" ("id", "bounty_id", "worker_id", "status", "expires_at") values ($1, $2, $3, default, $4)', {
+                  cause: pgErr,
+                });
               }
               if (state.claims.some((c) => c.bountyId === val.bountyId && c.status === "active")) {
                 throw Object.assign(new Error('duplicate key value violates unique constraint "claims_one_active_uq"'), {

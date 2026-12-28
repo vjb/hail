@@ -59,6 +59,38 @@ describe("worker flow", () => {
     expect(rejected.reason).toMatchObject({ code: "invalid_state" });
   });
 
+  it("translates a real Postgres 23505 conflict on claims_one_active_worker_uq wrapped by Drizzle", async () => {
+    const [x, y] = [await openBounty(), await openBounty()];
+    const w = await worker();
+    let notifyInserted!: () => void;
+    const inserted = new Promise<void>((r) => { notifyInserted = r; });
+    let allowCommit!: () => void;
+    const commitSignal = new Promise<void>((r) => { allowCommit = r; });
+
+    // Hold an uncommitted raw claim insert on bounty x (without locking users) so claimBounty(w, y)
+    // passes its MVCC SELECT check and blocks directly on claims_one_active_worker_uq in Postgres.
+    const rawTx = db().transaction(async (tx) => {
+      await tx.insert(claims).values({
+        id: `clm_raw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        bountyId: x,
+        workerId: w,
+        expiresAt: new Date(Date.now() + 600_000),
+      });
+      notifyInserted();
+      await commitSignal;
+    });
+
+    await inserted;
+    const claimPromise = claimBounty(db(), w, y);
+    setTimeout(() => allowCommit(), 50);
+
+    await rawTx;
+    await expect(claimPromise).rejects.toMatchObject({
+      code: "invalid_state",
+      message: "You already have a task reserved. Finish or release it first.",
+    });
+  });
+
   it("an expired claim reopens the task", async () => {
     const id = await openBounty();
     const w = await worker();

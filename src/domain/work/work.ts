@@ -19,6 +19,21 @@ import { CHALLENGE, fromNow, scaled, WINDOWS } from "@/lib/time";
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
 const MAX_EDGE = 1600;
 
+function pgErrorInfo(e: unknown): { code?: string; detail: string } {
+  const parts: string[] = [];
+  let code: string | undefined;
+  let cur: unknown = e;
+  for (let depth = 0; depth < 4 && cur && typeof cur === "object"; depth++) {
+    const obj = cur as { code?: unknown; constraint?: unknown; constraint_name?: unknown; detail?: unknown; message?: unknown; cause?: unknown };
+    if (!code && typeof obj.code === "string") code = obj.code;
+    for (const field of [obj.constraint, obj.constraint_name, obj.detail, obj.message]) {
+      if (typeof field === "string" && field) parts.push(field);
+    }
+    cur = obj.cause;
+  }
+  return { code, detail: parts.join(" ") };
+}
+
 /** Open bounties a worker can claim: open, not expired, newest first. */
 export async function listOpenBounties(database: DB) {
   return database
@@ -96,12 +111,11 @@ export async function claimBounty(database: DB, workerId: string, bountyId: stri
     try {
       await tx.insert(claims).values({ id, bountyId, workerId, expiresAt });
     } catch (e) {
-      const err = e as { code?: string; constraint?: string; constraint_name?: string; message?: string };
-      const detail = `${err.constraint ?? ""} ${err.constraint_name ?? ""} ${err.message ?? ""}`;
-      if (err.code === "23505" && /claims_one_active_worker_uq/.test(detail)) {
+      const pg = pgErrorInfo(e);
+      if (pg.code === "23505" && /claims_one_active_worker_uq/.test(pg.detail)) {
         throw new DomainError("invalid_state", "You already have a task reserved. Finish or release it first.");
       }
-      if (err.code === "23505" && /claims_one_active_uq/.test(detail)) {
+      if (pg.code === "23505" && /claims_one_active_uq/.test(pg.detail)) {
         throw new DomainError("invalid_state", "Someone else just claimed this task, or it's no longer open.");
       }
       throw e;
@@ -309,7 +323,8 @@ export async function connectPayPal(database: DB, workerId: string, profile: { p
       .set({ paypalPayerId: profile.payerId, paypalEmail: profile.email, paypalVerified: profile.verified, paypalConnectedAt: new Date() })
       .where(eq(users.id, workerId));
   } catch (e) {
-    if ((e as { code?: string }).code === "23505" || /unique/i.test(String((e as Error).message))) {
+    const pg = pgErrorInfo(e);
+    if (pg.code === "23505" || /unique/i.test(pg.detail)) {
       throw new DomainError("invalid_state", "This PayPal account is already connected to another Hail worker. Each worker needs their own PayPal account.");
     }
     throw e;
