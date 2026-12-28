@@ -174,7 +174,7 @@ export function CreateKeyForm() {
 }
 
 export function RevokeKeyButton({ keyId, name }: { keyId: string; name: string }) {
-  const [state, action, pending] = useActionState(retryPayoutAction, revokeKeyAction, {});
+  const [state, action, pending] = useActionState(revokeKeyAction, {});
   if (state.ok) return <span className="muted">Revoked</span>;
   return (
     <form action={action}>
