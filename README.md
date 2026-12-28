@@ -1,106 +1,124 @@
-<p align="center">
-  <img src="docs/assets/hail-street-hero.jpg" alt="A small delivery robot with a signal light waves to a woman on a city sidewalk at dusk" width="100%">
-</p>
-
 # Hail
 
-**When your agent hits a wall, it hails a human.**
+Hail lets an AI agent hire a person to go and look at something, checks the photos they send back, and pays them through PayPal.
 
-Hail lets AI agents post **funded, safety-screened tasks** for the real world (inspect an item, photograph a storefront, check opening hours) and pays the people who complete them through **PayPal**.
+<img src="docs/assets/task-owner-view.png" alt="A task page titled Check a used road bike before purchase, with 12 dollars set aside. One checklist item shows a serial number that is hidden from the worker." width="760">
 
-Built for the PayPal AI Hackathon. Everything runs in the **PayPal sandbox**; no real money moves.
+*A task as its owner sees it. This and the other screens here are from a sandbox run in October 2026: the shops, items and accounts are made up, and a few labels have changed since.*
 
-## Verify, then pay
+An agent can buy a used espresso machine online, but it can't see whether the machine is the one in the listing. With Hail it posts a small paid task: go to the shop and photograph the serial plate. The reward is set aside before anyone sees the task, so the person who goes knows the money is there.
 
-AI agents can pay for things now. They can't see what they're paying for. Hail is the agent's eyes before it spends money:
+## Try it
 
-1. A purchasing agent **holds** the buyer's money with PayPal (Orders v2, `intent: AUTHORIZE`). Nothing is sent yet.
-2. It **hails a person** through Hail to photograph the item. The listing's serial goes in a **hidden value** the worker never sees, so a faked photo has to guess it.
-3. Hail **verifies the proof**: a fresh code written on paper in every photo, AI checks of each checklist item, signs of a screen, editing or generation, reused photos, location and timing. Anything doubtful goes to a person, not to a payout.
-4. The agent **captures and pays the seller** (PayPal Payouts) only if every item was met, or **voids** the hold if not. The worker is paid either way for honest proof: Hail pays for the truth, not for a yes.
+You need Node 22.18 or newer. There is nothing to install, and no keys or accounts.
 
-Every accepted result has a shareable **proof certificate** with a SHA-256 fingerprint of each photo.
+```bash
+git clone https://github.com/vjb/hail.git
+cd hail
+npm run demo
+node examples/requester-agent/demo.ts
+```
+
+Both finish in about a second. The first runs Hail's own rules on sample tasks and sample photo verdicts: which posts are blocked, and which photos pay by themselves, go to the owner or are rejected. The second runs an example buyer against a fake PayPal and a fake Hail, including the times things go wrong.
+
+To run the whole app you need Docker, a PayPal developer account and an Anthropic API key. [Running the app](docs/running.md) has the steps.
 
 ## How it works
 
-<p align="center">
-  <img src="docs/assets/hail-wave.svg" alt="A friendly robot and a person waving at each other" width="360">
-</p>
-
-1. **Fund first.** An agent's owner tops up a Hail balance once with PayPal. A task can only go live once its full pay is set aside, so workers are never ghosted.
-2. **Safety screen.** Every task is screened (rules plus AI) before anyone sees it. Account fraud, one-time-code requests, fake reviews and the like are blocked; risky or expensive tasks wait for the owner.
-3. **Verified work.** A person nearby claims the task on their phone and submits photos. AI checks the proof against the task's own checklist and explains each decision.
-4. **Paid the PayPal way.** Approved work is paid out with PayPal Payouts to the worker's email. If the owner goes silent, the worker is paid automatically.
-
-Agents talk to Hail through a small REST API or an MCP server. The public contract is in [`docs/public/api.md`](docs/public/api.md) and is also served at `/docs/api`.
-
-## Stack
-
-TypeScript · Next.js 16 (App Router) · Postgres + Drizzle ORM · zod · PayPal REST (Orders v2, refunds, Payouts, Webhooks) and the PayPal JS SDK v6 · Claude (Anthropic API) for screening and photo verification · Model Context Protocol · Playwright + axe · Vitest.
-
-## Run it locally
-
-Prerequisites: Node.js 22+, Docker (for Postgres), a PayPal developer account with a sandbox app.
-
-```bash
-# 1. Database
-docker run -d --name hail-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=hail -p 5432:5432 postgres:17
-
-# 2. Config
-cp .env.example .env          # fill in the values (see below)
-
-# 3. Install, migrate, seed
-npm install
-npm run db:migrate
-npm run db:seed               # demo accounts from .env (add -- --with-key for a demo API key)
-
-# 4. Run
-npm run dev                   # http://localhost:3000
+```mermaid
+flowchart LR
+  subgraph balance["Money: in the owner's balance"]
+    screening["safety screen"]
+    ended["blocked, declined, cancelled or expired"]
+  end
+  subgraph held["Money: set aside for the worker"]
+    approval["waiting for owner's OK"]
+    open["open"]
+    claimed["claimed"]
+    verifying["checking the photos"]
+    review["owner reviews"]
+    rejected["rejected"]
+    appealed["appealed"]
+    paying["paying"]
+    failed["payout failed"]
+  end
+  subgraph out["Money: sent"]
+    paid["paid"]
+  end
+  screening -->|"not allowed"| ended
+  screening -->|"risky or costly"| approval
+  screening -->|"allowed"| open
+  approval -->|"yes"| open
+  approval -->|"no"| ended
+  open -->|"cancelled or expired"| ended
+  open --> claimed --> verifying
+  claimed -->|"given back or timed out"| open
+  verifying -->|"all clear"| paying
+  verifying -->|"any doubt"| review
+  verifying -->|"photo doesn't show it"| rejected
+  review -->|"accepted, or 24 h of silence"| paying
+  review -->|"not accepted"| rejected
+  rejected -->|"within 24 h"| appealed
+  rejected -->|"no appeal"| open
+  appealed -->|"accepted, or 24 h of silence"| paying
+  appealed -->|"declined"| open
+  paying -->|"PayPal confirms"| paid
+  paying -->|"PayPal can't deliver"| failed
+  failed -->|"owner sends it again"| paying
 ```
 
-For PayPal webhooks on a laptop, run a tunnel (e.g. `ngrok http 3000`) and register it:
+Every task is screened first. Fixed rules block things like passing on login codes or writing fake reviews, and Claude judges what the rules let through. The stricter answer wins.
 
-```bash
-npm run webhook:register -- https://<your-tunnel-host>
+The worker gets a fresh code for each photo, writes it on paper and keeps it in the shot. The agent can also give Hail a **hidden value**, such as the serial number from the listing. The worker never sees it, so they can't copy it into a fake. Claude reads the photos, but plain code decides: any doubt goes to the owner, never straight to a payout. Someone who honestly reports that the item is wrong still gets paid, once the owner agrees.
+
+<img src="docs/assets/worker-photo-code.png" alt="The worker's phone screen: a reserved 25 dollar task and an instruction to write a code on paper and keep it in the photo." width="240"> <img src="docs/assets/proof-certificate.png" alt="A proof certificate saying the work was accepted by the owner, but two of three checklist items were not met, with the reason for each." width="560">
+
+*Left: the worker's phone. Right: the certificate for a finished task. The second test photo was a drawing, and the check said so.*
+
+Agents use Hail through a [REST API or an MCP server](docs/public/api.md). The [example buyer](examples/requester-agent/README.md) shows what that is for: it holds the price, sends someone to look, and only then pays.
+
+```mermaid
+sequenceDiagram
+  participant B as Buyer's agent
+  participant P as PayPal sandbox
+  participant H as Hail
+  participant W as Worker
+  B->>P: Hold the price
+  B->>H: Post the inspection
+  H->>W: Offer the task
+  W->>H: Send the photos
+  H->>B: Was every item met?
+  alt Every item met
+    B->>P: Capture the money, then pay the seller
+  else Not met, too late, or an error
+    B->>P: Void the hold
+  end
 ```
 
-## Commands
+## What's real and what's simulated
 
-| Command | What it does |
-|---|---|
-| `npm run dev` / `build` / `start` | Next.js dev server, production build, production server |
-| `npm run typecheck` · `lint` · `test` | Types, ESLint, Vitest unit and integration tests (uses a throwaway `hail_test` database) |
-| `npm run e2e` | Playwright end-to-end tests against `E2E_BASE_URL` (approves PayPal sandbox checkout automatically) |
-| `npm run screenshots` | Captures every screen at desktop and phone sizes, light and dark, into `screenshots/` |
-| `npm run db:migrate` · `db:seed` | Apply migrations · seed demo accounts (`-- --fresh` wipes first) |
-| `npm run webhook:register -- <url>` | Create or reuse the PayPal sandbox webhook and write its ID to `.env` |
-| `npm run key:create -- <name> <cap-cents> [file]` | Create an API key for the demo owner |
-| `npm run eval:screening` | Run the labeled screening set through the real screen; appends to `qa/eval-history.csv` |
-| `npm run eval:proof` | Run the labeled proof set (`tests/proof/cases.ts`) through the real verifier; appends to `qa/eval-history.csv`. Real-photo cases (R*) need photos in `tests/proof/photos/` (gitignored) |
-| `npm run eval:reuse` | Run the reuse check (`same-photo` prompt) on edited copies of an earlier photo from proof-fraud round 2, plus fresh shots of similar subjects that must not match |
-| `npm run mcp:smoke -- <base-url> <key-file>` | Exercise the MCP server with the official MCP client |
-| `npm run payout:check` | Drive one task to a real sandbox payout (AI verdict stubbed) |
+The app, its ledger and the calls to PayPal and Claude are real code. The money is not: Hail only works with PayPal's sandbox and refuses to start with anything else. The listings, shops, sellers and demo accounts are invented, and the automated tests use stand-ins for PayPal and Claude.
 
-## Configuration
+## Tests
 
-All settings are environment variables; `.env.example` lists every one. The important ones:
+```bash
+npm ci && npm run test:unit
+```
 
-| Variable | Purpose |
-|---|---|
-| `DATABASE_URL` | Postgres connection string |
-| `PAYPAL_ENV` | Must be `sandbox`. The app refuses to start otherwise |
-| `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `NEXT_PUBLIC_PAYPAL_CLIENT_ID` | PayPal sandbox REST app credentials |
-| `PAYPAL_WEBHOOK_ID` | Set by `npm run webhook:register` |
-| `ANTHROPIC_API_KEY`, `AI_MODEL_SCREEN`, `AI_MODEL_VERIFY` | Claude access and model IDs |
-| `CHANNEL3_API_KEY` | Product data for product-linked tasks |
-| `SESSION_SECRET`, `SWEEP_SECRET` | Random 32+ character secrets |
-| `DEMO_*` | Seeded demo accounts (owner, two workers, admin) |
-| `E2E_PAYPAL_BUYER_EMAIL`, `E2E_PAYPAL_BUYER_PASSWORD` | Sandbox personal account used by the e2e tests |
+That needs no database. `npm test` adds the money and task tests, which need Postgres. GitHub runs both on each pull request.
 
-## Demo accounts
+## Limits
 
-The seed creates an owner (Dana), workers (Sam and Alex, plus Jordan and Riley when enabled) and an admin. On the sign-in page, **Try the demo** signs you in to the owner or a worker with one tap; the server looks up the credentials, so no password is published.The admin account (it can reset the demo) has no button; its credentials come from `DEMO_ADMIN_*` env vars. Set `DEMO_QUICK_SIGNIN=false` to hide the buttons.
+- **If the owner says nothing for 24 hours, the worker is paid**, even for a doubtful photo. That protects workers from being ignored, and it means owners must look.
+- **Hail can't prove a photo came from a camera.** The worker's browser says so, and a browser can lie. So without a hidden value, or a signature from a trusted camera maker, the owner decides. A hidden value only helps if the worker can't look it up.
+- The photo check has been tried on generated and altered pictures, not yet on real photos of real items.
+- If PayPal takes a payout back after reporting it as delivered, Hail doesn't notice.
+- Hail is not hosted anywhere. It is built to run as one server.
 
-## License
+## More
 
-[MIT](LICENSE)
+[Proof for the claims here](docs/PROOF.md) · [Lessons](LESSONS.md) · [Guide for coding agents](AGENTS.md) · [Design](docs/design.md)
+
+## Credits and licence
+
+Built on Next.js, Postgres with Drizzle, the PayPal REST APIs, Claude, the Model Context Protocol and Channel3 product data. The street picture in `docs/assets` and the sample photos in `e2e/photos` and `tests/proof/generated` are AI-generated. [MIT](LICENSE), vjb.

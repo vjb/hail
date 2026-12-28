@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Tx } from "@/db/client";
 import { bounties, bountyEvents, callbackDeliveries } from "@/db/schema";
 
-// The bounty state machine (docs/02-architecture.md). This table is the only place
+// The bounty state machine (docs/design.md). This table is the only place
 // legal transitions are defined; every status change goes through `transition()`.
 
 export type BountyStatus = (typeof bounties.$inferSelect)["status"];
