@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import { webhookEvents } from "@/db/schema";
 import { payouts } from "@/db/schema";
-import { recordPayoutStatus } from "@/domain/payouts/payouts";
+import { payoutForSenderItem, recordPayoutStatus } from "@/domain/payouts/payouts";
 import { recordCapture, TopupError } from "@/domain/topups/topups";
 
 export type PayPalEvent = { id: string; event_type: string; resource?: Record<string, unknown> };
@@ -59,11 +59,11 @@ async function apply(database: DB, event: PayPalEvent): Promise<boolean> {
       const itemId = r.payout_item_id as string | undefined;
       const senderItemId = (r.payout_item as { sender_item_id?: string } | undefined)?.sender_item_id;
       const status = (r.transaction_status as string | undefined) ?? event.event_type.split(".").pop()!.replace("SUCCEEDED", "SUCCESS");
-      const [p] = senderItemId
-        ? await database.select().from(payouts).where(eq(payouts.bountyId, senderItemId))
+      const p = senderItemId
+        ? await payoutForSenderItem(database, senderItemId)
         : itemId
-          ? await database.select().from(payouts).where(eq(payouts.itemId, itemId))
-          : [];
+          ? (await database.select().from(payouts).where(eq(payouts.itemId, itemId)))[0]
+          : null;
       if (!p) return false;
       await recordPayoutStatus(database, p.id, status, itemId);
       return true;

@@ -15,6 +15,7 @@ export default async function ApprovalsPage() {
   const pending = await listOwnerBounties(db(), owner.id, ["pending_approval"]);
   const reviews = await listOwnerBounties(db(), owner.id, ["needs_owner_review"]);
   const proofs = await Promise.all(reviews.map((b) => latestProof(db(), owner.id, b.id)));
+  const unpaid = await listOwnerBounties(db(), owner.id, ["payout_failed"]);
   const appealed = await listOwnerBounties(db(), owner.id, ["appealed"]);
   const appealInfo = await Promise.all(appealed.map(async (b) => ({ appeal: await latestAppeal(db(), b.id), proof: await latestProof(db(), owner.id, b.id) })));
   const screens = await latestScreenings(
@@ -112,9 +113,21 @@ export default async function ApprovalsPage() {
           </ul>
         </section>
       )}
+      {unpaid.length > 0 && (
+        <section className="stack-sm" aria-labelledby="unpaid">
+          <h2 id="unpaid">Payouts that didn&apos;t go through</h2>
+          <ul className="stack-sm" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {unpaid.map((b) => (
+              <li key={b.id} className="card card-tight">
+                <Link href={`/owner/tasks/${b.id}`}>{b.title}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {pending.length > 0 && <h2>Tasks waiting for approval</h2>}
-      {pending.length === 0 && reviews.length === 0 && appealed.length === 0 ? (
-        <EmptyState title="Nothing needs you right now">Tasks the safety screen flags, proof Hail couldn&apos;t confirm, and appeals will wait here for your decision.</EmptyState>
+      {pending.length === 0 && reviews.length === 0 && appealed.length === 0 && unpaid.length === 0 ? (
+        <EmptyState title="Nothing needs you right now">Tasks the safety screen flags, proof Hail couldn&apos;t confirm, appeals and failed payouts will wait here for your decision.</EmptyState>
       ) : pending.length === 0 ? null : (
         <ul className="stack" style={{ listStyle: "none", padding: 0, margin: 0 }} aria-label="Tasks waiting for approval">
           {pending.map((b) => {

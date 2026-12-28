@@ -1,4 +1,4 @@
-// Fixed-window rate limits kept in process memory. Hail runs one web instance (render.yaml), so this is
+// Fixed-window rate limits kept in process memory. Hail runs one web instance, so this is
 // enough; a restart forgets the counts, which only loosens limits briefly.
 
 type Window = { start: number; count: number };

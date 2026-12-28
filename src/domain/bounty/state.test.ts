@@ -31,6 +31,9 @@ const EXPECTED: Array<[BountyStatus, BountyEvent, BountyStatus]> = [
   ["rejected", "reopen", "open"],
   ["approved", "start_payout", "paying"],
   ["paying", "payout_succeeded", "paid"],
+  ["paying", "payout_failed", "payout_failed"],
+  ["payout_failed", "payout_succeeded", "paid"],
+  ["payout_failed", "retry_payout", "paying"],
   ["open", "expire", "expired"],
   ["claimed", "expire", "expired"],
   ["rejected", "expire", "expired"],
@@ -67,6 +70,11 @@ describe("bounty state machine", () => {
   it("a claimed bounty can't be cancelled (worker protection)", () => {
     expect(() => nextStatus("claimed", "cancel")).toThrow(IllegalTransitionError);
     expect(() => nextStatus("verifying", "cancel")).toThrow(IllegalTransitionError);
+  });
+
+  it("a failed payout can't be cancelled or expired: the worker's money stays held until they are paid", () => {
+    expect(HOLDS_FUNDS).toContain("payout_failed");
+    for (const e of ["cancel", "expire", "reopen", "review_reject"] as const) expect(() => nextStatus("payout_failed", e)).toThrow(IllegalTransitionError);
   });
 
   it("funds are held exactly in the non-terminal post-screening statuses", () => {

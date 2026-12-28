@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { Copy } from "lucide-react";
 import { FormError } from "@/components/ui";
-import { appealDecisionAction, approveAction, cancelAction, createKeyAction, reviewAction, revokeKeyAction, savePolicyAction, withdrawAction, type FormState } from "./actions";
+import { appealDecisionAction, approveAction, cancelAction, createKeyAction, reviewAction, retryPayoutAction, revokeKeyAction, savePolicyAction, withdrawAction, type FormState } from "./actions";
 
 function Notice({ state }: { state: FormState }) {
   if (state.error) return <FormError>{state.error}</FormError>;
@@ -38,6 +38,26 @@ export function ApproveButtons({ bountyId, title }: { bountyId: string; title: s
           Decline
         </button>
       </div>
+    </form>
+  );
+}
+
+export function RetryPayoutButton({ bountyId, title }: { bountyId: string; title: string }) {
+  const [state, action, pending] = useActionState(retryPayoutAction, {});
+  const router = useRouter();
+  useEffect(() => {
+    if (!state.ok) return;
+    const t = setTimeout(() => router.refresh(), 2500);
+    return () => clearTimeout(t);
+  }, [state.ok, router]);
+  if (state.ok) return <Notice state={state} />;
+  return (
+    <form action={action} className="stack-sm">
+      <input type="hidden" name="bountyId" value={bountyId} />
+      <Notice state={state} />
+      <button type="submit" className="btn btn-primary" disabled={pending} aria-label={`Send the payout again: ${title}`}>
+        Send the payout again
+      </button>
     </form>
   );
 }

@@ -34,6 +34,7 @@ async function main() {
     instructions: "Photograph the blue mailbox on the corner.",
     deliverables: [{ type: "photo", description: "Mailbox" }],
     acceptanceChecklist: ["Mailbox visible"],
+    checklistExpected: ["STUB-0001"], // without a hidden value the proof would wait for the owner
     rewardCents: 300,
     expiresInMinutes: 60,
     spots: 1,

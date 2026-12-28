@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { credentialDoubts } from "@/domain/verify/verify";
+import { credentialDoubts } from "@/domain/verify/decision";
 import { readContentCredentials } from "./c2pa";
 
 describe("Content Credentials", () => {
@@ -18,16 +18,16 @@ describe("Content Credentials", () => {
 
   it("only adds doubt: AI-made or broken signatures", () => {
     const base = { issuer: "X", generator: null, signedAt: null, validation: "Valid", aiGenerated: false };
-    expect(credentialDoubts([null, base])).toEqual([]);
-    expect(credentialDoubts([{ ...base, aiGenerated: true }])[0]).toMatch(/made with AI/);
-    expect(credentialDoubts([null, { ...base, validation: "Invalid" }])[0]).toMatch(/Photo 2's Content Credentials don't check out/);
+    expect(credentialDoubts([null, base], [], true)).toEqual([]);
+    expect(credentialDoubts([{ ...base, aiGenerated: true }], [], true)[0]).toMatch(/made with AI/);
+    expect(credentialDoubts([null, { ...base, validation: "Invalid" }], [], true)[0]).toMatch(/Photo 2's Content Credentials don't check out/);
   });
 
-  it("a photo picked as a file needs a valid camera signature; in-app camera photos don't", () => {
+  it("a photo picked as a file needs a valid camera signature; in-app camera photos don't, given a hidden value", () => {
     const base = { issuer: "Camera Co", generator: null, signedAt: null, validation: "Valid", aiGenerated: false };
-    expect(credentialDoubts([null], ["camera"])).toEqual([]);
-    expect(credentialDoubts([null], ["file"])[0]).toMatch(/chosen from the phone/);
-    expect(credentialDoubts([base], ["file"])).toEqual([]);
-    expect(credentialDoubts([{ ...base, aiGenerated: true }], ["file"])[0]).toMatch(/made with AI/);
+    expect(credentialDoubts([null], ["camera"], true)).toEqual([]);
+    expect(credentialDoubts([null], ["file"], true)[0]).toMatch(/chosen from the phone/);
+    expect(credentialDoubts([base], ["file"], true)).toEqual([]);
+    expect(credentialDoubts([{ ...base, aiGenerated: true }], ["file"], true)[0]).toMatch(/made with AI/);
   });
 });

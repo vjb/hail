@@ -103,7 +103,7 @@ export function PhotoChecks({ check, source, credentials, extra }: { check: Chec
     lines.push(check.screen ? { text: "Looks like a photo of a screen", state: "fail" } : { text: "Not a photo of a screen", state: "pass" });
     lines.push(check.generatedOrEdited ? { text: "Signs of generation or editing", state: "fail" } : { text: "No signs of generation or editing", state: "pass" });
   }
-  if (src === "camera") lines.push({ text: "Taken in Hail's in-app camera", state: "pass" });
+  if (src === "camera") lines.push({ text: "Sent from Hail's in-app camera, as reported by the worker's browser", state: "info" });
   if (src === "file") lines.push({ text: "Taken with the phone's camera app, so the owner checks it", state: "unknown" });
   const ct = credentialsText(creds);
   if (ct && creds) lines.push({ text: ct, state: creds.aiGenerated || /invalid/i.test(creds.validation) ? "fail" : "pass" });

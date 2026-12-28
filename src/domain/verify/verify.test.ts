@@ -12,7 +12,8 @@ import { decideAppeal, fileAppeal } from "@/domain/timers/timers";
 import { claimBounty, submitProof } from "@/domain/work/work";
 import { setPayPalFetch } from "@/integrations/paypal/client";
 import { makeUser, snapProof, uniquePhoto } from "../../../tests/helpers";
-import { decide, proofDoubts, verifySubmission } from "./verify";
+import { decide, proofDoubts } from "./decision";
+import { verifySubmission } from "./verify";
 
 afterAll(() => closeDb());
 
@@ -47,7 +48,10 @@ const fakeVerifier = (passed: Array<boolean | null>, confidence = 0.95): AIProvi
   verifyProof: async (input) => ({ ok: true, model: "f", promptVersion: "f", value: { summary: "Checked.", photos: input.photos.map(() => ({ code: "matches" as const, screen: false, generated_or_edited: false })), same_scene: null, concerns: [], checklist: input.bounty.acceptanceChecklist.map((item, i) => ({ item, passed: passed[i] ?? null, reason: "r", confidence })) } }),
 });
 
-async function submitted() {
+/** A hidden value for the last checklist item: without one, a photo is never enough to pay by itself. */
+const HIDDEN = [null, "Corner Deli"];
+
+async function submitted(checklistExpected: Array<string | null> | null = HIDDEN) {
   const ownerId = await makeUser("owner");
   await db().transaction((t) => creditTopup(t, ownerId, 10000, "CAP-" + ownerId));
   const key = await createApiKey(db(), { ownerId, name: "t", dailyCapCents: 100000 });
@@ -56,6 +60,7 @@ async function submitted() {
     instructions: "Photograph the sign.",
     deliverables: [{ type: "photo", description: "Sign" }],
     acceptanceChecklist: ["Sign readable", "Store name visible"],
+    checklistExpected,
     rewardCents: 2000,
     expiresInMinutes: 120,
     spots: 1,
@@ -139,6 +144,17 @@ describe("verify → pay", () => {
     expect(paid).toHaveLength(2);
     // Verifying again is a no-op.
     expect(await verifySubmission(db(), submissionId)).toBeNull();
+  });
+
+  it("with no hidden value, a passing photo that only the browser calls a camera photo waits for the owner", async () => {
+    setAIProvider(fakeVerifier([true, true]));
+    const { ownerId, bountyId, submissionId } = await submitted(null);
+    const r = await verifySubmission(db(), submissionId);
+    expect(r?.result).toBe("uncertain");
+    expect(r?.rationale).toMatch(/can't be shown to come from a camera/);
+    expect(await status(bountyId)).toBe("needs_owner_review");
+    expect(sent).toEqual([]);
+    expect((await getBalances(db(), ownerId)).heldCents).toBe(2000);
   });
 
   it("a confident failure → rejected, no payout, funds stay held", async () => {
@@ -267,6 +283,7 @@ describe("doubts Hail sees without the model", () => {
       instructions: "Photograph the serial label.",
       deliverables: [{ type: "photo", description: "Label" }],
       acceptanceChecklist: ["Serial readable", "Model visible"],
+      checklistExpected: ["X1-009871", null],
       rewardCents: 500,
       expiresInMinutes: 120,
       spots: 1,
@@ -381,6 +398,7 @@ describe("photos too fast for a person", () => {
       instructions: "Photograph the sign.",
       deliverables: [{ type: "photo", description: "Sign" }],
       acceptanceChecklist: ["Sign readable", "Store name visible"],
+      checklistExpected: HIDDEN,
       rewardCents: 500,
       expiresInMinutes: 120,
       spots: 1,

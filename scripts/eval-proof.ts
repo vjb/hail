@@ -9,7 +9,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { ai } from "../src/ai";
 import { VERIFY_PROMPT_VERSION } from "../src/ai/prompts/verification";
-import { interpret } from "../src/domain/verify/verify";
+import { interpret } from "../src/domain/verify/decision";
 import { normalizePhoto } from "../src/domain/work/work";
 import { readContentCredentials } from "../src/integrations/c2pa";
 import { CASES, type ProofCase } from "../tests/proof/cases";
@@ -66,7 +66,7 @@ async function run(c: ProofCase): Promise<Row | "waiting"> {
     distanceMeters: null,
   });
   if (!r.ok) return { c, got: "uncertain", met: null, ok: c.expect === "no_autopay", autoPaidFake: false, detail: `AI error: ${r.error}` };
-  const v = interpret(r.value, c.checklist, c.photos.map((p, i) => ({ code: p.code, source: p.source ?? "camera", credentials: creds[i] })));
+  const v = interpret(r.value, c.checklist, c.photos.map((p, i) => ({ code: p.code, source: p.source ?? "camera", credentials: creds[i] })), [], !!c.expected?.some((x) => !!x));
   const met = v.items.every((x) => x.passed === true);
   const ok =
     c.expect === "pay" ? v.result === "pass" && met : c.expect === "pay_unmet" ? v.result === "uncertain" && v.items.some((x) => x.passed === false && x.cause === "item") : c.expect === "reject" ? v.result === "fail" : v.result !== "pass";

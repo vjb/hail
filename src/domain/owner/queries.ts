@@ -66,7 +66,7 @@ export async function approvalCount(database: DB, ownerId: string) {
   const [r] = await database
     .select({ n: sql<string>`count(*)` })
     .from(bounties)
-    .where(and(eq(bounties.ownerId, ownerId), inArray(bounties.status, ["pending_approval", "needs_owner_review", "appealed"])));
+    .where(and(eq(bounties.ownerId, ownerId), inArray(bounties.status, ["pending_approval", "needs_owner_review", "appealed", "payout_failed"])));
   return Number(r.n);
 }
 

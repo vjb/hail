@@ -150,7 +150,7 @@ type BountyRow = typeof bounties.$inferSelect;
 
 /** The public result: filled once the work is accepted (approved, paying or paid). */
 async function bountyResult(b: BountyRow) {
-  if (!["approved", "paying", "paid"].includes(b.status)) return null;
+  if (!["approved", "paying", "payout_failed", "paid"].includes(b.status)) return null;
   const [sub] = await db().select().from(submissions).where(eq(submissions.bountyId, b.id)).orderBy(desc(submissions.createdAt)).limit(1);
   if (!sub) return null;
   const [v] = await db().select().from(verifications).where(eq(verifications.submissionId, sub.id)).orderBy(desc(verifications.id)).limit(1);

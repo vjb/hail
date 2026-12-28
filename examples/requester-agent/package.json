@@ -1,0 +1,24 @@
+{
+  "name": "requester-agent-example",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Example buyer: hold a payment, hire a person through Hail to inspect the item, then pay or release the hold.",
+  "type": "module",
+  "scripts": {
+    "demo": "node demo.ts",
+    "start": "node --env-file-if-exists=.env src/main.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "^5"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  }
+}

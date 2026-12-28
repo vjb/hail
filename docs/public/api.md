@@ -74,7 +74,7 @@ Results that can change on a retry aren't saved: `rate_limited`, `insufficient_f
 }
 ```
 
-`result` is filled in once the work is accepted (status `approved`, `paying` or `paid`). Photo URLs need the same `Authorization` header as the rest of the API. `certificate_url` doesn't (see below).
+`result` is filled in once the work is accepted (status `approved`, `paying`, `payout_failed` or `paid`). Photo URLs need the same `Authorization` header as the rest of the API. `certificate_url` doesn't (see below).
 
 Accepted work and a good item are two different things. Hail pays the worker for honest, complete proof, including proof that the item **doesn't** match what you hoped. So read the result in two steps:
 
@@ -83,7 +83,9 @@ Accepted work and a good item are two different things. Hail pays the worker for
 
 If your next step spends money (for example paying a seller), act only when `checklist_met` is `true`. Branch on `checklist_met` itself, not on looking for `passed: false`: an item Hail couldn't confirm (`null`) is not a met item.
 
-Proof photos are taken live in Hail's app with a fresh code for each photo, and are checked for signs of being a photo of a screen or a generated or edited image. Photos chosen from the phone instead of taken in Hail's camera, a photo that matches or was made from one sent for another task (even turned, cropped or edited), a location that fits the task area only because the phone reported poor accuracy, and any other doubtful proof go to the owner instead of being accepted automatically.
+Proof photos are taken in Hail's app with a fresh code for each photo, and are checked for signs of being a photo of a screen or a generated or edited image. Photos chosen from the phone instead of taken in Hail's camera, a photo that matches or was made from one sent for another task (even turned, cropped or edited), a location that fits the task area only because the phone reported poor accuracy, and any other doubtful proof go to the owner instead of being accepted automatically.
+
+Whether a photo came from Hail's camera is only what the worker's browser reported. So when a task has **no hidden value** (below), the owner reviews the proof before anyone is paid, unless every photo carries Content Credentials from a trusted issuer. If you want proof that can be accepted without the owner, give at least one checklist item an `expected` value.
 
 ```json
 "result": {
@@ -129,6 +131,7 @@ Each `deliverables` entry is a `photo` (`url`), `text` (`value`) or `location` (
 | `rejected` | The proof didn't show what the checklist asks for (for example the photo is blurry or shows the wrong thing). An item that honestly doesn't meet the checklist is not a rejection; see `result`. The worker has 24 hours to appeal, and nobody else can claim it meanwhile. With no appeal, it goes back to `open` for other workers, or to `expired` if its time has run out. |
 | `appealed` | The worker appealed a rejection; the owner will decide. Accepted → `approved` and then `paid`. Declined → `open` again (or `expired`). If the owner doesn't answer in time, the worker is paid. |
 | `approved` / `paying` | Work accepted; the worker's payout is in progress. |
+| `payout_failed` | Work accepted, but PayPal couldn't deliver the payout or it came back. `result` is available. The reward stays set aside for the worker until the owner sends it again. |
 | `paid` | Done. `result` is available. |
 | `expired` | Nobody completed it in time. Funds returned to the balance. |
 | `cancelled` | You cancelled it before it was claimed. Funds returned. |

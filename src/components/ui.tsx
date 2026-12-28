@@ -59,6 +59,7 @@ export type BountyStatus =
   | "appealed"
   | "approved"
   | "paying"
+  | "payout_failed"
   | "paid"
   | "expired"
   | "cancelled";
@@ -80,6 +81,7 @@ export const STATUS_META: Record<BountyStatus, { label: string; tone: Tone; icon
   appealed: { label: "Appealed", tone: "review", icon: Scale },
   approved: { label: "Approved", tone: "paid", icon: CheckCircle2 },
   paying: { label: "Paying", tone: "paid", icon: Hourglass },
+  payout_failed: { label: "Payout failed", tone: "blocked", icon: XCircle },
   paid: { label: "Paid", tone: "paid", icon: CheckCircle2 },
   expired: { label: "Expired", tone: "neutral", icon: Clock },
   cancelled: { label: "Cancelled", tone: "neutral", icon: XCircle },

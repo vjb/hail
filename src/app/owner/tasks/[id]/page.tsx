@@ -10,7 +10,7 @@ import { ProofView } from "@/components/ProofView";
 import { bountyDetail, categoryLabel, latestProof } from "@/domain/owner/queries";
 import { requireRole } from "@/lib/auth";
 import { latestAppeal } from "@/domain/timers/timers";
-import { AppealButtons, ApproveButtons, CancelButton, ReviewButtons } from "../../forms";
+import { AppealButtons, ApproveButtons, CancelButton, RetryPayoutButton, ReviewButtons } from "../../forms";
 
 export const metadata: Metadata = { title: "Task" };
 
@@ -38,7 +38,19 @@ const EVENT_TITLE: Record<string, string> = {
   reopen: "Reopened for another worker",
   start_payout: "Payout sent to PayPal",
   payout_succeeded: "Paid",
+  payout_failed: "The payout didn't go through",
+  retry_payout: "You sent the payout again",
   expire: "Expired",
+};
+
+const PAYOUT_TEXT: Record<string, string> = {
+  pending: "not sent yet; Hail keeps trying",
+  sent: "sent, waiting for PayPal",
+  succeeded: "delivered",
+  unclaimed: "waiting for the worker to claim it in PayPal, which returns it after 30 days",
+  failed: "failed",
+  returned: "came back",
+  blocked: "blocked by PayPal",
 };
 
 export default async function TaskDetail({ params }: PageProps<"/owner/tasks/[id]">) {
@@ -91,7 +103,7 @@ export default async function TaskDetail({ params }: PageProps<"/owner/tasks/[id
               {b.status === "needs_owner_review" ? "Proof to review" : "Proof"}
             </h2>
             {proof.verification &&
-              (proof.verification.result !== "pass" && ["approved", "paying", "paid"].includes(b.status) ? (
+              (proof.verification.result !== "pass" && ["approved", "paying", "payout_failed", "paid"].includes(b.status) ? (
                 // Accepted after review or appeal: the verifier's doubt is history, not the outcome.
                 <span className="pill pill-paid">Accepted after review</span>
               ) : (
@@ -114,10 +126,16 @@ export default async function TaskDetail({ params }: PageProps<"/owner/tasks/[id
           />
           {proof.payout && (
             <p className="muted" style={{ margin: 0 }}>
-              Payout <Money cents={proof.payout.amountCents} /> to the worker&apos;s PayPal: {proof.payout.status === "succeeded" ? "delivered" : proof.payout.status === "sent" ? "sent, waiting for PayPal" : proof.payout.status}.
+              Payout <Money cents={proof.payout.amountCents} /> to the worker&apos;s PayPal: {PAYOUT_TEXT[proof.payout.status]}.
             </p>
           )}
-          {["approved", "paying", "paid"].includes(b.status) && (
+          {b.status === "payout_failed" && (
+            <div className="stack-sm">
+              <p style={{ margin: 0 }}>The worker hasn&apos;t been paid. The money is still set aside, and sending it again uses the PayPal address they have now.</p>
+              <RetryPayoutButton bountyId={b.id} title={b.title} />
+            </div>
+          )}
+          {["approved", "paying", "payout_failed", "paid"].includes(b.status) && (
             <p style={{ margin: 0 }}>
               <a href={certificateUrl(b.id)} target="_blank" rel="noreferrer">
                 Open the proof certificate

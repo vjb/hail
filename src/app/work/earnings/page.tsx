@@ -12,10 +12,10 @@ const PAYOUT_LABEL: Record<string, string> = {
   pending: "Preparing",
   sent: "Sent to PayPal",
   succeeded: "In your PayPal",
-  failed: "Failed, we're retrying",
+  failed: "Failed; still set aside for you",
   unclaimed: "Waiting for you to claim in PayPal",
-  returned: "Returned by PayPal",
-  blocked: "Held by PayPal",
+  returned: "Came back; still set aside for you",
+  blocked: "Blocked by PayPal; still set aside for you",
 };
 
 export default async function Earnings() {
@@ -44,7 +44,7 @@ export default async function Earnings() {
           </div>
         </div>
         <div>
-          <div className="balance-label">On the way</div>
+          <div className="balance-label">Not paid yet</div>
           <div className="balance-figure">
             <Money cents={pending} />
           </div>
