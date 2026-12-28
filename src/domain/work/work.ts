@@ -78,6 +78,13 @@ export async function claimBounty(database: DB, workerId: string, bountyId: stri
   if (!worker.paypalEmail) throw new DomainError("invalid_state", "Add your PayPal email before claiming a task, so we know where to pay you.");
   await expireOverdueClaims(database);
   return database.transaction(async (tx) => {
+    const [locked] = await tx
+      .select({ id: users.id, suspendedAt: users.suspendedAt })
+      .from(users)
+      .where(eq(users.id, workerId))
+      .for("update");
+    if (!locked) throw new DomainError("forbidden", "Only workers can do that.");
+    if (locked.suspendedAt) throw new DomainError("forbidden", SUSPENDED_MESSAGE);
     const [mine] = await tx.select({ id: claims.id }).from(claims).where(and(eq(claims.workerId, workerId), eq(claims.status, "active")));
     if (mine) throw new DomainError("invalid_state", "You already have a task reserved. Finish or release it first.");
     const [b] = await tx.select().from(bounties).where(eq(bounties.id, bountyId)).for("update");
@@ -86,7 +93,19 @@ export async function claimBounty(database: DB, workerId: string, bountyId: stri
     if (b.expiresAt <= new Date()) throw new DomainError("invalid_state", "This task has expired.");
     const id = newId("clm");
     const expiresAt = new Date(Math.min(fromNow(WINDOWS.claim).getTime(), b.expiresAt.getTime()));
-    await tx.insert(claims).values({ id, bountyId, workerId, expiresAt });
+    try {
+      await tx.insert(claims).values({ id, bountyId, workerId, expiresAt });
+    } catch (e) {
+      const err = e as { code?: string; constraint?: string; constraint_name?: string; message?: string };
+      const detail = `${err.constraint ?? ""} ${err.constraint_name ?? ""} ${err.message ?? ""}`;
+      if (err.code === "23505" && /claims_one_active_worker_uq/.test(detail)) {
+        throw new DomainError("invalid_state", "You already have a task reserved. Finish or release it first.");
+      }
+      if (err.code === "23505" && /claims_one_active_uq/.test(detail)) {
+        throw new DomainError("invalid_state", "Someone else just claimed this task, or it's no longer open.");
+      }
+      throw e;
+    }
     await transition(tx, bountyId, "claim", `worker:${workerId}`, { claimId: id });
     return { claimId: id, expiresAt };
   });

@@ -71,6 +71,13 @@
       "when": 1798432200000,
       "tag": "0009_payout_failed",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798480658458,
+      "tag": "0010_one_active_claim_per_worker",
+      "breakpoints": true
     }
   ]
 }

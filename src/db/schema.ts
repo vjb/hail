@@ -224,8 +224,9 @@ export const claims = pgTable(
     extensions: integer("extensions").notNull().default(0),
   },
   (t) => [
-    // At most one active claim per bounty.
+    // At most one active claim per bounty, and at most one active claim per worker.
     uniqueIndex("claims_one_active_uq").on(t.bountyId).where(sql`${t.status} = 'active'`),
+    uniqueIndex("claims_one_active_worker_uq").on(t.workerId).where(sql`${t.status} = 'active'`),
     index("claims_worker_idx").on(t.workerId),
   ],
 );

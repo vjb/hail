@@ -50,11 +50,13 @@ describe("worker flow", () => {
     expect(row.status).toBe("claimed");
   });
 
-  it("a worker holds one task at a time", async () => {
+  it("a worker holds one task at a time, including under concurrent claims", async () => {
     const [x, y] = [await openBounty(), await openBounty()];
     const w = await worker();
-    await claimBounty(db(), w, x);
-    await expect(claimBounty(db(), w, y)).rejects.toMatchObject({ code: "invalid_state" });
+    const r = await Promise.allSettled([claimBounty(db(), w, x), claimBounty(db(), w, y)]);
+    expect(r.filter((res) => res.status === "fulfilled")).toHaveLength(1);
+    const rejected = r.find((res): res is PromiseRejectedResult => res.status === "rejected")!;
+    expect(rejected.reason).toMatchObject({ code: "invalid_state" });
   });
 
   it("an expired claim reopens the task", async () => {
