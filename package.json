@@ -8,6 +8,7 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint",
+    "demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/demo.mts",
     "test": "vitest run",
     "test:unit": "vitest run --mode unit",
     "db:generate": "drizzle-kit generate",
