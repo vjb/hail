@@ -74,6 +74,10 @@ describe("hidden values", () => {
     expect(ok({ acceptance_checklist: [{ expected: "X1" }] })).toBe(false);
     expect(ok({ acceptance_checklist: [{ item: "Serial", expected: "---" }] })).toBe(false);
     expect(ok({ acceptance_checklist: [{ item: "Serial", expected: "- -" }] })).toBe(false);
+    // Values with fewer than 3 letters/digits can't be redacted safely, so validation refuses them.
+    expect(ok({ acceptance_checklist: [{ item: "Serial", expected: "X1" }] })).toBe(false);
+    expect(ok({ acceptance_checklist: [{ item: "Serial", expected: "A-7" }] })).toBe(false);
+    expect(ok({ acceptance_checklist: [{ item: "Serial", expected: "X-1-9" }] })).toBe(true);
   });
 
   it("splits items from hidden values for storage", () => {

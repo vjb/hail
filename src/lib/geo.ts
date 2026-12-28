@@ -42,3 +42,21 @@ export function checkLocation(task: TaskPlace, worker: (Point & { accuracy_m?: n
   const allowanceM = Math.round(Math.min(Math.max(worker.accuracy_m ?? 0, 0), MAX_ACCURACY_ALLOWANCE_M));
   return { required: true, shared: true, radiusM: place.radiusM, distanceM, allowanceM, ok: distanceM - allowanceM <= place.radiusM };
 }
+
+/** Parses optional JSON location from a worker form submission, returning null on invalid JSON or coordinates. */
+export function parseSubmittedLocation(raw: unknown): { lat: number; lng: number; accuracy_m?: number } | null {
+  if (!raw || typeof raw !== "string") return null;
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== "object") return null;
+    const { lat, lng, accuracy_m } = parsed;
+    if (typeof lat !== "number" || !Number.isFinite(lat) || lat < -90 || lat > 90) return null;
+    if (typeof lng !== "number" || !Number.isFinite(lng) || lng < -180 || lng > 180) return null;
+    if (accuracy_m !== undefined && (typeof accuracy_m !== "number" || !Number.isFinite(accuracy_m) || accuracy_m < 0)) {
+      return null;
+    }
+    return accuracy_m === undefined ? { lat, lng } : { lat, lng, accuracy_m };
+  } catch {
+    return null;
+  }
+}

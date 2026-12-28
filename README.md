@@ -110,7 +110,7 @@ That needs no database. `npm test` adds the money and task tests, which need Pos
 ## Limits
 
 - **If the owner says nothing for 24 hours, the worker is paid**, even for a doubtful photo. That protects workers from being ignored, and it means owners must look.
-- **Hail can't prove a photo came from a camera.** The worker's browser says so, and a browser can lie. So without a hidden value, or a signature from a trusted camera maker, the owner decides. A hidden value only helps if the worker can't look it up.
+- **Hail can't prove a photo came from a camera.** The worker's browser says so, and a browser can lie. Content Credentials can flag AI-signed or altered files, but no camera-maker trust list is configured yet, so without a hidden value the owner decides. A hidden value only helps if the worker can't look it up.
 - The photo check has been tried on generated and altered pictures, not yet on real photos of real items.
 - If PayPal takes a payout back after reporting it as delivered, Hail doesn't notice.
 - Hail is not hosted anywhere. It is built to run as one server.

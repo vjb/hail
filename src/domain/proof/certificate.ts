@@ -4,6 +4,7 @@ import type { DB } from "@/db/client";
 import { bounties, bountyEvents, photos, proofChallenges, submissions, verifications } from "@/db/schema";
 import { env } from "@/lib/env";
 import { distanceMeters, placeOf } from "@/lib/geo";
+import { redactHidden, redactResults } from "@/lib/hidden";
 
 // Proof certificate: a shareable page for an accepted result. It shows what was checked and
 // how, with a SHA-256 fingerprint of each photo (the exact bytes the API serves), never the photos,
@@ -48,7 +49,9 @@ export async function loadCertificate(database: DB, bountyId: string) {
   const events = await database.select().from(bountyEvents).where(eq(bountyEvents.bountyId, b.id)).orderBy(desc(bountyEvents.createdAt));
   const accepted = events.find((e) => e.toStatus === "approved");
   const byOwner = !!accepted && accepted.actor !== "verifier";
-  const items = v?.checklistResults ?? b.acceptanceChecklist.map((item) => ({ item, passed: null, reason: "" }));
+  const rawItems = v?.checklistResults ?? b.acceptanceChecklist.map((item) => ({ item, passed: null, reason: "" }));
+  const items = redactResults(rawItems, b.checklistExpected);
+  const summary = v?.rationale ? redactHidden(v.rationale, b.checklistExpected) : null;
   return {
     bounty: { id: b.id, title: b.title, status: b.status, checklist: b.acceptanceChecklist },
     acceptedBy: byOwner ? ("owner" as const) : ("verifier" as const),
@@ -56,7 +59,7 @@ export async function loadCertificate(database: DB, bountyId: string) {
     submittedAt: sub.createdAt,
     checklistMet: items.length > 0 && items.every((x) => x.passed === true),
     items,
-    summary: v?.rationale ?? null,
+    summary,
     photos: ordered.map((p, i) => {
       const ch = challenges.find((c) => c.id === p.challengeId);
       return {
