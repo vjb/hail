@@ -50,6 +50,7 @@ export async function retryPayoutAction(_: FormState, form: FormData): Promise<F
   try {
     const p = await retryPayout(db(), owner.id, id);
     if (p?.status === "succeeded") return { ok: "PayPal says the earlier payout arrived after all, so nothing was sent again." };
+    if (p?.status === "failed") return { error: "PayPal refused the payout again. The money is still set aside. Ask the worker to check their PayPal address." };
   } catch (e) {
     return { error: friendly(e) };
   }

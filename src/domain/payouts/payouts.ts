@@ -50,6 +50,13 @@ export async function startPayout(database: DB, bountyId: string) {
   return sendPayout(database, row);
 }
 
+/**
+ * PayPal looked at the request and said no, so nothing was sent and sending it again unchanged won't help.
+ * Not counted: outages, rate limits, sign-in trouble, and too little in Hail's own PayPal account. Those
+ * can clear up, so the payout stays pending and the sweeper tries again.
+ */
+const refusedForGood = (e: unknown): e is PayPalError => e instanceof PayPalError && [400, 404, 422].includes(e.status) && e.errorName !== "INSUFFICIENT_FUNDS";
+
 async function sendPayout(database: DB, p: PayoutRow) {
   const [b] = await database.select({ title: bounties.title }).from(bounties).where(eq(bounties.id, p.bountyId));
   try {
@@ -78,6 +85,7 @@ async function sendPayout(database: DB, p: PayoutRow) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error("[payout] send failed", p.id, msg);
     const [u] = await database.update(payouts).set({ lastError: msg.slice(0, 500), updatedAt: new Date() }).where(eq(payouts.id, p.id)).returning();
+    if (refusedForGood(e)) return (await recordPayoutStatus(database, p.id, "FAILED")) ?? u;
     return u;
   }
 }

@@ -20,16 +20,19 @@ type Sent = { batchId: string; senderBatchId: string; senderItemId: string; rece
 let sent: Sent[] = [];
 let nextStatus = "SUCCESS";
 let down = false;
+let refuse: { status: number; name: string } | null = null;
 
 beforeEach(() => {
   sent = [];
   nextStatus = "SUCCESS";
   down = false;
+  refuse = null;
   setPayPalFetch(async (input, init) => {
     const url = String(input);
     if (url.endsWith("/v1/oauth2/token")) return Response.json({ access_token: "t", expires_in: 3600, scope: "payouts" });
     if (down) return Response.json({ name: "INTERNAL_SERVICE_ERROR", message: "down" }, { status: 422 });
     if (url.endsWith("/v1/payments/payouts") && init?.method === "POST") {
+      if (refuse) return Response.json({ name: refuse.name, message: "refused" }, { status: refuse.status });
       const body = JSON.parse(String(init.body));
       const p: Sent = { batchId: `BATCH${sent.length + 1}`, senderBatchId: body.sender_batch_header.sender_batch_id, senderItemId: body.items[0].sender_item_id, receiver: body.items[0].receiver, status: nextStatus };
       sent.push(p);
@@ -45,7 +48,7 @@ beforeEach(() => {
 });
 
 /** A $20 task whose proof was accepted and whose payout has been sent, from a $100 balance. */
-async function paying(payoutStatus: string) {
+async function paying(payoutStatus: string, expected = "paying") {
   nextStatus = payoutStatus;
   const ownerId = await makeUser("owner");
   await db().transaction((t) => creditTopup(t, ownerId, 10000, "CAP-" + ownerId));
@@ -65,7 +68,7 @@ async function paying(payoutStatus: string) {
   await snapProof(db(), workerId, claimId, 0, await uniquePhoto(400, 300));
   const { submissionId } = await submitProof(db(), workerId, claimId, {});
   await verifySubmission(db(), submissionId);
-  expect(await status(b.id)).toBe("paying");
+  expect(await status(b.id)).toBe(expected);
   return { ownerId, workerId, bountyId: b.id };
 }
 
@@ -139,6 +142,41 @@ describe("a payout that doesn't reach the worker", () => {
     await ingestVerifiedEvent(db(), itemEvent("SUCCEEDED", sent[0], "SUCCESS"));
     expect(await status(bountyId)).toBe("paid");
     await expectMoney(ownerId, PAID);
+  });
+});
+
+describe("PayPal doesn't take the payout at all", () => {
+  it.each([
+    [400, "VALIDATION_ERROR"],
+    [422, "UNPROCESSABLE_ENTITY"],
+  ])("a refusal (%i %s) ends in payout_failed, isn't repeated by the sweeper, and can be sent again", async (httpStatus, name) => {
+    refuse = { status: httpStatus, name };
+    const { ownerId, bountyId } = await paying("SUCCESS", "payout_failed");
+    expect((await payout(bountyId)).lastError).toMatch(name);
+    await expectMoney(ownerId, HELD);
+    refuse = null;
+    await pollPayouts(db(), bountyId);
+    expect(sent).toHaveLength(0);
+    await retryPayout(db(), ownerId, bountyId);
+    await pollPayouts(db(), bountyId);
+    expect(sent).toHaveLength(1);
+    expect(await status(bountyId)).toBe("paid");
+    await expectMoney(ownerId, PAID);
+  });
+
+  it.each([
+    [503, "SERVICE_UNAVAILABLE"],
+    [422, "INSUFFICIENT_FUNDS"],
+  ])("trouble that can pass (%i %s) keeps the payout waiting, under the same ID", async (httpStatus, name) => {
+    refuse = { status: httpStatus, name };
+    const { ownerId, bountyId } = await paying("SUCCESS");
+    expect((await payout(bountyId)).status).toBe("pending");
+    await expectMoney(ownerId, HELD);
+    refuse = null;
+    await pollPayouts(db(), bountyId); // sends it
+    await pollPayouts(db(), bountyId); // hears that it arrived
+    expect(sent.map((s) => s.senderBatchId)).toEqual([`payout_${bountyId}`]);
+    expect(await status(bountyId)).toBe("paid");
   });
 });
 
