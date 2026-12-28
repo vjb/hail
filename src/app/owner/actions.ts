@@ -1,6 +1,5 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db/client";
@@ -94,7 +93,6 @@ export async function savePolicyAction(_: FormState, form: FormData): Promise<Fo
     updatedAt: new Date(),
   };
   await db().insert(ownerPolicies).values({ ownerId: owner.id, ...values }).onConflictDoUpdate({ target: ownerPolicies.ownerId, set: values });
-  void eq;
   revalidatePath("/owner/policy");
   return { ok: "Policy saved." };
 }

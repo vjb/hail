@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { distanceMeters } from "@/lib/geo";
-import { ClipboardCheck, ClipboardList, Copy, Gauge, Inbox, KeyRound, LayoutDashboard, ListTodo, SlidersHorizontal, Wallet } from "lucide-react";
+import { ClipboardCheck, ClipboardList, Copy, Inbox, KeyRound, LayoutDashboard, ListTodo, SlidersHorizontal, Wallet } from "lucide-react";
 
-const NAV_ICONS = { ClipboardCheck, ClipboardList, Gauge, Inbox, KeyRound, LayoutDashboard, ListTodo, SlidersHorizontal, Wallet };
+const NAV_ICONS = { ClipboardCheck, ClipboardList, Inbox, KeyRound, LayoutDashboard, ListTodo, SlidersHorizontal, Wallet };
 export type NavIcon = keyof typeof NAV_ICONS;
 
 // ---------- Nav links that know the current page ----------
@@ -56,7 +56,7 @@ export function Countdown({ until, label, onDoneRefresh = true }: { until: strin
 
 // ---------- Live refresh (polling) ----------
 // Refreshing while offline makes the router fall back to a full page load, which lands on the
-// browser's offline page (DL-1-02). So refreshes are skipped offline.
+// browser's offline page. So refreshes are skipped offline.
 const online = () => typeof navigator === "undefined" || navigator.onLine !== false;
 
 export function AutoRefresh({ everyMs = 4000 }: { everyMs?: number }) {
@@ -83,7 +83,7 @@ export function OfflineNotice() {
   const offline = useSyncExternalStore(subscribeOnline, () => !online(), () => false);
   useEffect(() => {
     const back = () => router.refresh();
-    // Sending a form offline would land on the browser's error page (DL-2-06): stop it and point at the notice.
+    // Sending a form offline would land on the browser's error page: stop it and point at the notice.
     const hold = (e: SubmitEvent) => {
       if (online()) return;
       e.preventDefault();
@@ -171,7 +171,7 @@ export function CopyPageLink({ label = "Copy link" }: { label?: string }) {
   );
 }
 
-// ---------- Distances on the task list (F-2) ----------
+// ---------- Distances on the task list ----------
 // The worker's position, shared once by tapping "Show distances". Kept for this tab only, so the
 // browser asks for location only when the worker chooses to.
 type Spot = { lat: number; lng: number };

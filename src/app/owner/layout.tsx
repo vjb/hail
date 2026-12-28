@@ -48,11 +48,6 @@ export default async function OwnerLayout({ children }: LayoutProps<"/owner">) {
               Policy
             </NavLink>
           </li>
-          <li>
-            <NavLink href="/owner/control-room" icon="Gauge">
-              Control room
-            </NavLink>
-          </li>
         </ul>
       </nav>
       <div>

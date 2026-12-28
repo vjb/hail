@@ -34,7 +34,6 @@ describe("PayPal HTTP boundary", () => {
       PAYPAL_CLIENT_SECRET: "secret",
       AI_MODEL_SCREEN: "m",
       AI_MODEL_VERIFY: "m",
-      AI_MODEL_OPS: "m",
     });
     calls.length = 0;
     setPayPalFetch(async (input, init) => {
